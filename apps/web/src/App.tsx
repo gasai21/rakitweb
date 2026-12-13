@@ -2733,13 +2733,13 @@ function KepalaNavigasi({
   onBuatBaru: () => void;
 }) {
   return (
-    <header className="flex items-center gap-4 border-b border-slate-200 bg-white px-6 py-3">
+    <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-slate-200 bg-white px-4 py-3 sm:flex-nowrap sm:gap-4 sm:px-6">
       <div className="flex items-baseline gap-2">
-        <span className="text-2xl font-extrabold text-[#6366F1]">
+        <span className="text-xl font-extrabold text-[#6366F1] sm:text-2xl">
           RakitWeb
         </span>
       </div>
-      <nav className="mx-auto flex rounded-full bg-slate-100 p-1 text-sm">
+      <nav className="order-3 flex w-full rounded-full bg-slate-100 p-1 text-sm sm:order-none sm:mx-auto sm:w-auto">
         {(
           [
             ["dashboard", "Dashboard"],
@@ -2749,7 +2749,7 @@ function KepalaNavigasi({
           <button
             key={nilai}
             onClick={() => onPindah(nilai)}
-            className={`rounded-full px-4 py-1 font-medium transition ${
+            className={`min-h-[40px] flex-1 rounded-full px-4 py-1 font-medium transition sm:min-h-0 sm:flex-none ${
               tampilan === nilai
                 ? "bg-[#6366F1] text-white"
                 : "text-slate-600 hover:text-slate-900"
@@ -2761,7 +2761,7 @@ function KepalaNavigasi({
       </nav>
       <button
         onClick={onBuatBaru}
-        className="rounded-full bg-[#F59E0B] px-4 py-1.5 text-sm font-bold text-slate-900 transition hover:bg-amber-400"
+        className="ml-auto min-h-[40px] shrink-0 rounded-full bg-[#F59E0B] px-4 py-1.5 text-sm font-bold text-slate-900 transition hover:bg-amber-400 sm:ml-0 sm:min-h-0"
       >
         Buat Website Baru
       </button>
@@ -2831,7 +2831,7 @@ function Dashboard({
 }) {
   const terurut = [...proyekSemua].sort((a, b) => b.diubah - a.diubah);
   return (
-    <main className="mx-auto max-w-6xl px-6 py-8">
+    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
       <h1 className="text-2xl font-extrabold text-slate-800">
         Website Kamu
       </h1>
@@ -2907,7 +2907,7 @@ function Dashboard({
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
                     onClick={() => onBuka(proyek)}
-                    className="flex-1 rounded-full bg-[#6366F1] px-4 py-2 text-sm font-bold text-white transition hover:bg-indigo-500"
+                    className="min-h-[40px] flex-1 rounded-full bg-[#6366F1] px-4 py-2 text-sm font-bold text-white transition hover:bg-indigo-500"
                   >
                     Buka di Editor
                   </button>
@@ -3033,7 +3033,7 @@ function GaleriTemplate({
     );
   }
   return (
-    <main className="mx-auto max-w-6xl px-6 py-8">
+    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
       <h1 className="text-2xl font-extrabold text-slate-800">
         Galeri Template
       </h1>
@@ -3088,7 +3088,7 @@ function GaleriTemplate({
                 </button>
                 <button
                   onClick={() => onPakai(template)}
-                  className="flex-1 rounded-full bg-[#6366F1] px-4 py-2 text-sm font-bold text-white transition hover:bg-indigo-500"
+                  className="min-h-[40px] flex-1 rounded-full bg-[#6366F1] px-4 py-2 text-sm font-bold text-white transition hover:bg-indigo-500"
                 >
                   Pakai Template
                 </button>

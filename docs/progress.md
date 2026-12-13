@@ -887,3 +887,21 @@ Verifikasi: `cargo test` 19/19 lulus; wasm-pack build berhasil;
 `npm run build` berhasil; `dist/` disajikan statis dengan index
 dan aset .wasm berstatus 200. Rasa penggunaan pada HP sungguhan
 diverifikasi pada tahap rilis berikutnya oleh pemilik proyek.
+
+## Header dashboard HP dirapikan
+
+**13 Desember 2026.** Status: Selesai.
+
+- **Dua baris bersih pada layar sempit:** header dashboard dan
+  galeri kini menampilkan logo dan tombol Buat Website Baru pada
+  baris pertama, navigasi Dashboard/Galeri Template selebar
+  penuh pada baris kedua. Tidak ada elemen berdesakan atau
+  meluber; seluruh tombol berukuran sentuh minimum 40 piksel.
+- **Kartu pada HP:** padding halaman disesuaikan untuk layar
+  sempit dan tombol aksi utama kartu proyek berukuran sentuh
+  minimum 40 piksel. Tata letak desktop tidak berubah.
+
+Verifikasi: `npm run build` berhasil; `dist/` disajikan statis
+dengan index dan aset .wasm berstatus 200. Mesin tidak berubah
+pada batch ini. Rasa penggunaan pada HP sungguhan diverifikasi
+pada tahap rilis berikutnya oleh pemilik proyek.
