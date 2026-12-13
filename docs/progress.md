@@ -106,15 +106,58 @@ di sini):
 - Belum terverifikasi: tampilan visual editor di browser,
   `docker compose up` / `docker build` (Docker tidak ada di VM ini).
 
-Berikutnya: **Tahap 2** — tema siap pakai, simpan otomatis
-(IndexedDB), dashboard proyek. Drag-and-drop penuh bisa menyusul
-kapan pun sebelum/selama tahap itu.
+Berikutnya: **Tahap 2** — drag-and-drop penuh (dnd-kit) +
+simpan otomatis. *(Selesai 13 Des 2026, lihat di bawah.)*
+
+## Tahap 2 — Drag-and-drop beneran + autosave
+
+**13 Desember 2026.** Editor sekarang benar-benar drag-and-drop
+pakai **dnd-kit** (`@dnd-kit/core`, `@dnd-kit/sortable`,
+`@dnd-kit/utilities`):
+
+- **Blok dari panel kiri bisa di-drag** ke daftar susunan (jatuh di
+  atas blok = sisip sebelum blok itu) atau ke kanvas pratinjau
+  (tambah di akhir). Klik tetap bekerja sebagai jalan pintas
+  (jarak aktivasi drag 4px). Area jatuhan menyala indigo putus-putus
+  saat drag melayang di atasnya, dan blok yang sedang di-drag
+  tampil terangkat mengikuti kursor (DragOverlay).
+- **Blok di susunan bisa di-drag untuk mengubah urutan** lewat
+  pegangan ⠿ (sortable), dengan garis indikator posisi jatuh;
+  tombol naik/turun tetap ada sebagai pendamping. Drag juga bisa
+  pakai keyboard (sensor keyboard dnd-kit).
+- **Pratinjau tetap satu jalur:** setiap perubahan urutan/isi,
+  dokumen JSON dikirim sekali ke mesin Rust/Wasm `render()` —
+  tidak ada render React terpisah.
+- **Autosave:** susunan + isi proyek tersimpan otomatis ke
+  `localStorage` browser setiap perubahan; muat ulang halaman =
+  susunan terakhir kembali. Ada tombol "Atur ulang ke contoh awal".
+  Ini satu proyek dulu — dashboard multi-proyek dan pindah ke
+  IndexedDB menyusul. Data tetap hanya di perangkat pengguna.
+
+Verifikasi (13 Des 2026, VM yang sama — Docker tetap tidak tersedia
+di sini):
+
+- `cargo test`: **6/6 lulus** (mesin tidak berubah di tahap ini,
+  jadi wasm-pack tidak perlu di-build ulang).
+- `npm install` dnd-kit + `npm run build`: **berhasil**
+  (TypeScript strict bersih; bundle JS 294,69 KB, gzip 93,04 KB).
+- `dist/` disajikan statis: index **200**, aset .wasm **200**
+  (276.388 byte).
+- Belum terverifikasi: interaksi drag secara visual di browser
+  sungguhan dan `docker compose up` / `docker build` (Docker
+  tidak ada di VM ini).
+
+Berikutnya: **Tahap 3** — ekspor HTML satu file + template
+Portofolio Developer + poles (termasuk efek visual parallax).
+Yang juga masih antre: edit blok bersarang di kolom, dashboard
+multi-proyek, galeri template, tema siap pakai.
 
 ## Tahap berikutnya (rencana)
 
-- **Tahap 1** — editor + blok dasar + baris/kolom + pratinjau.
-- **Tahap 2** — tema siap pakai, simpan otomatis (IndexedDB),
-  dashboard proyek.
+- **Tahap 1** — editor + blok dasar + baris/kolom + pratinjau. ✅
+- **Tahap 2** — drag-and-drop penuh + autosave localStorage. ✅
 - **Tahap 3** — ekspor HTML satu file, template Portofolio
-  Developer, poles termasuk parallax.
-- **Tahap 4** — publish demo ke Cloudflare Pages + dokumentasi.
+  Developer, poles termasuk parallax visual.
+- **Tahap 4** — dashboard multi-proyek (IndexedDB), galeri
+  template, tema siap pakai, edit blok bersarang di kolom.
+- **Tahap 5** — publish demo ke Cloudflare Pages + dokumentasi.

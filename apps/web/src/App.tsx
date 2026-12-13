@@ -1,4 +1,24 @@
 import { useEffect, useMemo, useState } from "react";
+import {
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  PointerSensor,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import init, { render, versi_engine } from "./wasm/rakitweb_engine.js";
 import type {
   Background,
@@ -8,16 +28,22 @@ import type {
 } from "@rakitweb/shared";
 
 /**
- * Editor RakitWeb — Tahap 1.
+ * Editor RakitWeb — Tahap 2.
  *
  * Tiga panel sesuai desain: blok di kiri, kanvas pratinjau di tengah,
  * pengaturan di kanan. Pratinjau SELALU hasil mesin Rust/Wasm
  * (render() dari crates/engine) — tidak ada render versi React,
  * supaya yang dilihat = yang nanti diekspor (lihat AGENTS.md).
  *
- * Jujur soal tahap ini: tambah blok masih klik (drag-and-drop penuh
- * menyusul), parallax baru tersimpan di data (efek visual menyusul
- * di tahap polish), tombol Ekspor HTML belum berfungsi (Tahap 3).
+ * Tahap 2: drag-and-drop beneran pakai dnd-kit — blok dari panel kiri
+ * bisa di-drag ke susunan/kanvas di posisi yang dituju (klik tetap
+ * jalan sebagai jalan pintas), blok di susunan bisa di-drag untuk
+ * mengubah urutan, dan proyek tersimpan otomatis ke localStorage.
+ *
+ * Jujur soal tahap ini: parallax baru tersimpan di data (efek visual
+ * menyusul di tahap polish), tombol Ekspor HTML belum berfungsi
+ * (Tahap 3), autosave masih satu proyek di localStorage (dashboard
+ * multi-proyek + IndexedDB menyusul).
  */
 
 /** Blok di editor membawa id lokal; id tidak ikut dikirim ke mesin. */
@@ -209,11 +235,53 @@ const SWATCH_GRADASI: { nama: string; dari: string; ke: string }[] = [
   { nama: "Kuning → Oranye", dari: "#F59E0B", ke: "#EA580C" },
 ];
 
+/* ── Autosave localStorage ──────────────────────────────────────────
+ * Satu proyek untuk sekarang; dashboard multi-proyek menyusul dan
+ * penyimpanan bisa pindah ke IndexedDB saat itu (lihat AGENTS.md #6:
+ * data pengguna tinggal di perangkat pengguna). */
+
+const KUNCI_SIMPAN = "rakitweb:proyek:portofolio-xenoo";
+const JENIS_DIKENAL = new Set(DAFTAR_BLOK.map((b) => b.jenis));
+
+/** Muat susunan tersimpan; null kalau belum ada / bentuknya rusak. */
+function muatTersimpan(): BlokEditor[] | null {
+  try {
+    const mentah = localStorage.getItem(KUNCI_SIMPAN);
+    if (!mentah) return null;
+    const data: unknown = JSON.parse(mentah);
+    if (!Array.isArray(data)) return null;
+    const blok = data.filter(
+      (b): b is Blok =>
+        typeof b === "object" &&
+        b !== null &&
+        JENIS_DIKENAL.has((b as Blok).jenis),
+    );
+    return blok.map(bungkus);
+  } catch {
+    return null;
+  }
+}
+
+function simpanOtomatis(daftarBlok: BlokEditor[]) {
+  try {
+    localStorage.setItem(
+      KUNCI_SIMPAN,
+      JSON.stringify(daftarBlok.map((b) => b.blok)),
+    );
+  } catch {
+    // Penyimpanan penuh/diblokir: editor tetap jalan, cuma tidak tersimpan.
+  }
+}
+
+/** Id dnd-kit: palet "palet:<jenis>", blok susunan "blok:<id>". */
+const idSusunan = (id: number) => `blok:${id}`;
+
 export default function App() {
-  const [daftarBlok, setDaftarBlok] = useState<BlokEditor[]>(BLOK_AWAL);
-  const [idTerpilih, setIdTerpilih] = useState<number | null>(
-    BLOK_AWAL[0]?.id ?? null,
+  const [daftarBlok, setDaftarBlok] = useState<BlokEditor[]>(
+    () => muatTersimpan() ?? BLOK_AWAL,
   );
+  const [idTerpilih, setIdTerpilih] = useState<number | null>(null);
+  const [sedangDrag, setSedangDrag] = useState<string | null>(null);
   const [ukuran, setUkuran] = useState<UkuranPratinjau>("desktop");
   const [mesinSiap, setMesinSiap] = useState(false);
   const [versi, setVersi] = useState("");
@@ -282,7 +350,87 @@ export default function App() {
     });
   }
 
+  function aturUlangContoh() {
+    const segar = BLOK_AWAL.map((b) => bungkus(structuredClone(b.blok)));
+    setDaftarBlok(segar);
+    setIdTerpilih(segar[0]?.id ?? null);
+  }
+
+  // Autosave: setiap perubahan susunan/isi langsung tersimpan lokal.
+  useEffect(() => {
+    simpanOtomatis(daftarBlok);
+  }, [daftarBlok]);
+
+  /* ── Drag-and-drop (dnd-kit) ────────────────────────────────────
+   * Jarak aktivasi 4px supaya klik biasa (tambah/pilih blok) tetap
+   * bekerja dan tidak tertelan drag. */
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  );
+
+  function saatDragMulai(e: DragStartEvent) {
+    setSedangDrag(String(e.active.id));
+  }
+
+  function saatDragSelesai(e: DragEndEvent) {
+    setSedangDrag(null);
+    const aktif = String(e.active.id);
+    const tujuan = e.over ? String(e.over.id) : null;
+    if (!tujuan) return;
+
+    if (aktif.startsWith("palet:")) {
+      // Blok baru dari panel kiri: jatuh di atas blok susunan =
+      // sisip sebelum blok itu; jatuh di kanvas/susunan = di akhir.
+      const jenis = aktif.slice("palet:".length) as Blok["jenis"];
+      const baru = bungkus(blokBaru(jenis));
+      setDaftarBlok((lama) => {
+        if (tujuan.startsWith("blok:")) {
+          const i = lama.findIndex(
+            (b) => idSusunan(b.id) === tujuan,
+          );
+          if (i >= 0) {
+            const salin = [...lama];
+            salin.splice(i, 0, baru);
+            return salin;
+          }
+        }
+        return [...lama, baru];
+      });
+      setIdTerpilih(baru.id);
+      return;
+    }
+
+    if (aktif.startsWith("blok:") && tujuan.startsWith("blok:")) {
+      // Ubah urutan blok yang sudah ada di halaman.
+      setDaftarBlok((lama) => {
+        const dari = lama.findIndex((b) => idSusunan(b.id) === aktif);
+        const ke = lama.findIndex((b) => idSusunan(b.id) === tujuan);
+        if (dari < 0 || ke < 0 || dari === ke) return lama;
+        return arrayMove(lama, dari, ke);
+      });
+    }
+  }
+
+  const labelDrag = (() => {
+    if (!sedangDrag) return null;
+    if (sedangDrag.startsWith("palet:")) {
+      const jenis = sedangDrag.slice("palet:".length);
+      return DAFTAR_BLOK.find((b) => b.jenis === jenis)?.label ?? jenis;
+    }
+    const b = daftarBlok.find((x) => idSusunan(x.id) === sedangDrag);
+    return b ? labelBlok(b.blok) : null;
+  })();
+
   return (
+    <DndContext
+      sensors={sensors}
+      onDragStart={saatDragMulai}
+      onDragEnd={saatDragSelesai}
+      onDragCancel={() => setSedangDrag(null)}
+    >
     <div className="flex h-screen flex-col bg-slate-100">
       {/* ── Toolbar atas ─────────────────────────────────────────── */}
       <header className="flex items-center gap-4 border-b border-slate-200 bg-white px-4 py-2.5">
@@ -338,18 +486,18 @@ export default function App() {
             </h2>
             <div className="grid grid-cols-2 gap-2">
               {DAFTAR_BLOK.map(({ jenis, label, ikon }) => (
-                <button
+                <BlokPalet
                   key={jenis}
-                  onClick={() => tambahBlok(jenis)}
-                  className="flex flex-col items-center gap-1 rounded-xl border border-slate-200 px-2 py-3 text-sm font-medium text-slate-700 transition hover:border-[#6366F1] hover:bg-indigo-50 hover:text-[#6366F1]"
-                >
-                  <span className="text-lg leading-none">{ikon}</span>
-                  {label}
-                </button>
+                  jenis={jenis}
+                  label={label}
+                  ikon={ikon}
+                  onKlik={() => tambahBlok(jenis)}
+                />
               ))}
             </div>
             <p className="mt-2 text-[11px] leading-snug text-slate-400">
-              Klik untuk menambah blok. Drag-and-drop penuh menyusul.
+              Drag blok ke susunan/kanvas untuk menaruh di posisi yang
+              dituju, atau klik untuk menambah di akhir.
             </p>
           </section>
 
@@ -357,63 +505,54 @@ export default function App() {
             <h2 className="mb-2 text-xs font-bold tracking-wide text-slate-500 uppercase">
               Susunan Halaman
             </h2>
-            <ul className="flex flex-col gap-1">
-              {daftarBlok.map((b, i) => (
-                <li
-                  key={b.id}
-                  className={`flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm ${
-                    b.id === idTerpilih
-                      ? "bg-indigo-50 font-semibold text-[#6366F1] ring-1 ring-[#6366F1]"
-                      : "text-slate-700 hover:bg-slate-50"
-                  }`}
-                >
-                  <button
-                    onClick={() => setIdTerpilih(b.id)}
-                    className="min-w-0 flex-1 truncate text-left"
-                    title={labelBlok(b.blok)}
-                  >
-                    {labelBlok(b.blok)}
-                  </button>
-                  <button
-                    onClick={() => geserBlok(b.id, -1)}
-                    disabled={i === 0}
-                    title="Naikkan blok"
-                    className="rounded px-1 text-slate-400 hover:text-[#6366F1] disabled:opacity-30"
-                  >
-                    ↑
-                  </button>
-                  <button
-                    onClick={() => geserBlok(b.id, 1)}
-                    disabled={i === daftarBlok.length - 1}
-                    title="Turunkan blok"
-                    className="rounded px-1 text-slate-400 hover:text-[#6366F1] disabled:opacity-30"
-                  >
-                    ↓
-                  </button>
-                  <button
-                    onClick={() => hapusBlok(b.id)}
-                    title="Hapus blok"
-                    className="rounded px-1 text-slate-400 hover:text-red-600"
-                  >
-                    ✕
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {daftarBlok.length === 0 && (
-              <p className="text-sm text-slate-400">
-                Halaman kosong — tambah blok dari atas ya.
-              </p>
-            )}
+            <AreaSusunan kosong={daftarBlok.length === 0}>
+              <SortableContext
+                items={daftarBlok.map((b) => idSusunan(b.id))}
+                strategy={verticalListSortingStrategy}
+              >
+                <ul className="flex flex-col gap-1">
+                  {daftarBlok.map((b, i) => (
+                    <ItemSusunan
+                      key={b.id}
+                      item={b}
+                      terpilih={b.id === idTerpilih}
+                      pertama={i === 0}
+                      terakhir={i === daftarBlok.length - 1}
+                      onPilih={() => setIdTerpilih(b.id)}
+                      onGeser={(arah) => geserBlok(b.id, arah)}
+                      onHapus={() => hapusBlok(b.id)}
+                    />
+                  ))}
+                </ul>
+              </SortableContext>
+              {daftarBlok.length === 0 && (
+                <p className="rounded-lg border border-dashed border-slate-300 p-3 text-sm text-slate-400">
+                  Halaman kosong — drag blok ke sini, atau klik blok di
+                  atas ya.
+                </p>
+              )}
+            </AreaSusunan>
+            <p className="mt-2 text-[11px] leading-snug text-slate-400">
+              Seret pegangan ⠿ untuk mengubah urutan blok.
+            </p>
           </section>
 
-          <p className="mt-auto text-[11px] text-slate-400">
-            {versi ? `Mesin: ${versi}` : "Memuat mesin WebAssembly…"}
-          </p>
+          <div className="mt-auto text-[11px] text-slate-400">
+            <p>Tersimpan otomatis di browser ini.</p>
+            <button
+              onClick={aturUlangContoh}
+              className="mt-1 font-medium underline-offset-2 hover:text-[#6366F1] hover:underline"
+            >
+              Atur ulang ke contoh awal
+            </button>
+            <p className="mt-1">
+              {versi ? `Mesin: ${versi}` : "Memuat mesin WebAssembly…"}
+            </p>
+          </div>
         </aside>
 
         {/* ── Kanvas tengah: pratinjau dari mesin Wasm ───────────── */}
-        <main className="min-w-0 flex-1 overflow-y-auto p-6">
+        <KanvasJatuhan>
           {galat ? (
             <p className="mx-auto max-w-xl rounded-xl bg-red-50 p-4 text-red-700">
               Gagal memuat mesin Wasm: {galat}
@@ -429,7 +568,7 @@ export default function App() {
               }}
             />
           )}
-        </main>
+        </KanvasJatuhan>
 
         {/* ── Panel kanan: pengaturan blok terpilih ──────────────── */}
         <aside className="w-72 shrink-0 overflow-y-auto border-l border-slate-200 bg-white p-4">
@@ -451,6 +590,170 @@ export default function App() {
         </aside>
       </div>
     </div>
+    <DragOverlay>
+      {labelDrag ? (
+        <div className="rounded-xl bg-[#6366F1] px-4 py-2 text-sm font-semibold text-white shadow-lg">
+          {labelDrag}
+        </div>
+      ) : null}
+    </DragOverlay>
+    </DndContext>
+  );
+}
+
+/* ── Komponen drag-and-drop ───────────────────────────────────────── */
+
+/** Blok di panel kiri: bisa di-drag ke susunan/kanvas, klik = tambah. */
+function BlokPalet({
+  jenis,
+  label,
+  ikon,
+  onKlik,
+}: {
+  jenis: Blok["jenis"];
+  label: string;
+  ikon: string;
+  onKlik: () => void;
+}) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: `palet:${jenis}`,
+  });
+  return (
+    <button
+      ref={setNodeRef}
+      {...listeners}
+      {...attributes}
+      onClick={onKlik}
+      title={`Drag ${label} ke halaman, atau klik untuk menambah`}
+      className={`flex cursor-grab touch-none flex-col items-center gap-1 rounded-xl border border-slate-200 px-2 py-3 text-sm font-medium text-slate-700 transition hover:border-[#6366F1] hover:bg-indigo-50 hover:text-[#6366F1] active:cursor-grabbing ${
+        isDragging ? "opacity-40" : ""
+      }`}
+    >
+      <span className="text-lg leading-none">{ikon}</span>
+      {label}
+    </button>
+  );
+}
+
+/** Wadah daftar susunan; juga area jatuhan blok baru (termasuk saat kosong). */
+function AreaSusunan({
+  kosong,
+  children,
+}: {
+  kosong: boolean;
+  children: React.ReactNode;
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id: "susunan" });
+  return (
+    <div
+      ref={setNodeRef}
+      className={`rounded-xl transition ${
+        isOver ? "bg-indigo-50 ring-2 ring-dashed ring-[#6366F1]" : ""
+      } ${kosong ? "min-h-16" : ""}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Satu baris susunan halaman: bisa di-drag (pegangan ⠿) untuk urutan. */
+function ItemSusunan({
+  item,
+  terpilih,
+  pertama,
+  terakhir,
+  onPilih,
+  onGeser,
+  onHapus,
+}: {
+  item: BlokEditor;
+  terpilih: boolean;
+  pertama: boolean;
+  terakhir: boolean;
+  onPilih: () => void;
+  onGeser: (arah: -1 | 1) => void;
+  onHapus: () => void;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+    isOver,
+  } = useSortable({ id: idSusunan(item.id) });
+  return (
+    <li
+      ref={setNodeRef}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+      }}
+      className={`flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm ${
+        terpilih
+          ? "bg-indigo-50 font-semibold text-[#6366F1] ring-1 ring-[#6366F1]"
+          : "text-slate-700 hover:bg-slate-50"
+      } ${isDragging ? "opacity-40" : ""} ${
+        isOver && !isDragging
+          ? "shadow-[inset_0_2px_0_0_#6366F1]"
+          : ""
+      }`}
+    >
+      <button
+        {...listeners}
+        {...attributes}
+        title="Seret untuk mengubah urutan"
+        className="cursor-grab touch-none rounded px-0.5 text-slate-300 hover:text-[#6366F1] active:cursor-grabbing"
+      >
+        ⠿
+      </button>
+      <button
+        onClick={onPilih}
+        className="min-w-0 flex-1 truncate text-left"
+        title={labelBlok(item.blok)}
+      >
+        {labelBlok(item.blok)}
+      </button>
+      <button
+        onClick={() => onGeser(-1)}
+        disabled={pertama}
+        title="Naikkan blok"
+        className="rounded px-1 text-slate-400 hover:text-[#6366F1] disabled:opacity-30"
+      >
+        ↑
+      </button>
+      <button
+        onClick={() => onGeser(1)}
+        disabled={terakhir}
+        title="Turunkan blok"
+        className="rounded px-1 text-slate-400 hover:text-[#6366F1] disabled:opacity-30"
+      >
+        ↓
+      </button>
+      <button
+        onClick={onHapus}
+        title="Hapus blok"
+        className="rounded px-1 text-slate-400 hover:text-red-600"
+      >
+        ✕
+      </button>
+    </li>
+  );
+}
+
+/** Kanvas pratinjau sebagai area jatuhan blok baru dari panel kiri. */
+function KanvasJatuhan({ children }: { children: React.ReactNode }) {
+  const { setNodeRef, isOver } = useDroppable({ id: "kanvas" });
+  return (
+    <main
+      ref={setNodeRef}
+      className={`min-w-0 flex-1 overflow-y-auto p-6 transition ${
+        isOver ? "bg-indigo-50/60 ring-2 ring-inset ring-dashed ring-[#6366F1]" : ""
+      }`}
+    >
+      {children}
+    </main>
   );
 }
 
