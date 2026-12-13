@@ -928,3 +928,29 @@ Verifikasi: `npm run build` berhasil; `dist/` disajikan statis
 dengan index dan aset .wasm berstatus 200. Mesin tidak berubah
 pada batch ini. Rasa penggunaan pada HP sungguhan diverifikasi
 pada tahap rilis berikutnya oleh pemilik proyek.
+
+## Navbar hasil render selebar penuh
+
+**13 Desember 2026.** Status: Selesai.
+
+- **Penyebab:** latar navbar memakai margin negatif untuk
+  menembus padding wadah halaman, tetapi `max-width:100%`
+  menahan lebarnya pada kotak konten wadah sehingga tepi kanan
+  berhenti 16 piksel sebelum tepi halaman dan menyisakan strip
+  kosong, sementara bagian lain selebar penuh.
+- **Perbaikan:** batas `max-width` pada navbar dihapus sehingga
+  latarnya selebar penuh halaman; logo dan menu tetap sejajar
+  kontainer melalui padding samping. Berlaku pada pratinjau
+  editor, pratinjau penuh, dan ekspor HTML untuk seluruh tema,
+  karena ketiganya keluar dari fungsi render yang sama.
+- **Footer:** footer sederhana kini juga selebar penuh seperti
+  footer kolom. Bagian berlatar lain (hero, banner, baris)
+  diperiksa: sisinya simetris sebagai kartu, tidak ada strip
+  kosong satu sisi.
+
+Verifikasi: tes mesin Rust 20/20 lulus, termasuk tes baru yang
+membuktikan navbar dan footer selebar penuh pada render dan
+ekspor; `wasm-pack build` dan `npm run build` berhasil;
+`dist/` disajikan statis dengan index dan aset .wasm berstatus
+200. Tampilan pada HP sungguhan diverifikasi pada tahap rilis
+berikutnya oleh pemilik proyek.

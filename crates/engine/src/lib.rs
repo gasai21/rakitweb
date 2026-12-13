@@ -840,7 +840,7 @@ fn render_blok(
             let bg = gaya_background(background);
             let warna_teks = teks_kontras(background, tema);
             html.push_str(&format!(
-                "<footer{}{} style=\"{bg}color:{warna_teks};border-top:1px solid #e5e7eb;margin:32px 0 0;padding:20px 16px;text-align:center;opacity:.85;font-size:14px;border-radius:0 0 12px 12px\">{}</footer>",
+                "<footer{}{} style=\"{bg}color:{warna_teks};border-top:1px solid #e5e7eb;margin:32px -16px -4px;padding:20px 32px;text-align:center;opacity:.85;font-size:14px\">{}</footer>",
                 atribut_parallax(parallax),
                 atribut_edit(editor, jalur, "teks"),
                 escape(teks)
@@ -871,8 +871,13 @@ fn render_blok(
             };
             *penanda += 1;
             let id_menu = format!("rw-nav-{}", penanda);
+            // Latar navbar selebar penuh halaman: margin negatif
+            // menembus padding wadah (4px 16px). Tanpa max-width —
+            // max-width:100% menahan lebar pada kotak konten wadah
+            // sehingga tepi kanan kurang 16px (strip kosong).
+            // Isi tetap sejajar kontainer lewat padding samping.
             html.push_str(&format!(
-                "<nav{} style=\"{bg}color:{warna_teks};margin:-4px -16px 0;padding:16px clamp(16px,4%,32px);display:flex;align-items:center;gap:8px 24px;flex-wrap:wrap;box-sizing:border-box;max-width:100%;border-bottom:1px solid rgba(127,127,127,.18)\">",
+                "<nav{} style=\"{bg}color:{warna_teks};margin:-4px -16px 0;padding:16px clamp(16px,4%,32px);display:flex;align-items:center;gap:8px 24px;flex-wrap:wrap;box-sizing:border-box;border-bottom:1px solid rgba(127,127,127,.18)\">",
                 atribut_parallax(parallax)
             ));
             html.push_str(&format!(
@@ -1666,6 +1671,31 @@ mod tests {
         assert!(html.contains("rw-nav-toggle"));
         assert!(html.contains("@container (max-width:640px)"));
         assert!(html.contains("width:min(360px,100%)"));
+    }
+
+    #[test]
+    fn navbar_dan_footer_selebar_penuh() {
+        let json = r##"{
+            "judul": "Uji",
+            "tema": { "warnaUtama": "#6366F1", "font": "Inter" },
+            "blok": [
+                { "jenis": "navbar", "logo": "KelolaKu", "menu": ["Beranda"] },
+                { "jenis": "footer", "teks": "© 2026 KelolaKu" }
+            ]
+        }"##;
+        for html in [render(json), ekspor(json)] {
+            // Navbar menembus padding wadah di kedua sisi dan tidak
+            // ditahan max-width (penyebab strip kosong di kanan).
+            let nav = html
+                .split("<nav")
+                .nth(1)
+                .and_then(|s| s.split('>').next())
+                .expect("navbar ada");
+            assert!(nav.contains("margin:-4px -16px 0"), "{nav}");
+            assert!(!nav.contains("max-width"), "{nav}");
+            // Footer sederhana juga selebar penuh seperti footer kolom.
+            assert!(html.contains("margin:32px -16px -4px"));
+        }
     }
 
     #[test]
