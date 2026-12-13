@@ -501,3 +501,29 @@ Verifikasi (13 Desember 2026, lingkungan pengembangan yang sama):
   **200** dan aset .wasm **200**.
 - Verifikasi visual interaksi drag dan tampilan HP pada browser
   terjadwal pada tahap rilis berikutnya.
+
+## Cadangan proyek — Ekspor dan impor JSON, peringatan penyimpanan
+
+**13 Desember 2026.** Status: Selesai.
+
+- **Ekspor cadangan:** setiap kartu proyek pada dashboard dilengkapi
+  tombol "Cadangan" yang mengunduh satu file JSON
+  (`<nama-proyek>.rakitweb.json`) berisi format, versi, waktu ekspor,
+  nama proyek, tema, dan seluruh susunan blok termasuk blok anak.
+- **Impor cadangan:** tombol "Impor Cadangan JSON" pada dashboard
+  menerima file cadangan; struktur file divalidasi secara ketat
+  sebelum diterima (format dan versi, nama proyek, serta setiap blok
+  termasuk blok anak di kolom beserta field wajibnya). File yang
+  tidak valid ditolak dengan pesan yang jelas dan tidak mengubah
+  proyek yang ada. Proyek hasil impor menjadi proyek baru dan
+  langsung dibuka di editor.
+- **Peringatan penyimpanan:** kegagalan penulisan `localStorage`
+  (misalnya kuota penuh) kini ditampilkan sebagai peringatan yang
+  terlihat pada dashboard dan editor, beserta anjuran mengunduh
+  cadangan JSON, dan tidak lagi ditelan diam-diam. Peringatan
+  hilang otomatis setelah penyimpanan kembali berhasil.
+
+Verifikasi: `npm run build` berhasil (TypeScript strict bersih);
+`dist/` disajikan statis dengan index dan aset .wasm berstatus 200.
+Mesin tidak berubah pada batch ini. Verifikasi visual alur
+impor/ekspor pada browser terjadwal pada tahap rilis berikutnya.

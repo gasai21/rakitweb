@@ -830,6 +830,119 @@ function blokValid(data: unknown): Blok[] {
   );
 }
 
+/** Format file cadangan proyek (unduhan JSON dari dashboard). */
+interface CadanganProyek {
+  format: "rakitweb-proyek";
+  versi: 1;
+  diekspor: string;
+  proyek: { nama: string; temaId: string; blok: Blok[] };
+}
+
+function teksAtauKosong(nilai: unknown): boolean {
+  return nilai === undefined || typeof nilai === "string";
+}
+
+/** Validasi ketat satu blok cadangan, termasuk blok anak di kolom. */
+function blokCadanganValid(data: unknown): data is Blok {
+  if (typeof data !== "object" || data === null) return false;
+  const b = data as Record<string, unknown>;
+  if (typeof b.jenis !== "string" || !JENIS_DIKENAL.has(b.jenis as Blok["jenis"])) {
+    return false;
+  }
+  switch (b.jenis) {
+    case "hero":
+      return typeof b.nama === "string" && teksAtauKosong(b.peran) &&
+        teksAtauKosong(b.tombol) && teksAtauKosong(b.label) &&
+        teksAtauKosong(b.gambar);
+    case "navbar":
+      return typeof b.logo === "string" && Array.isArray(b.menu) &&
+        b.menu.every((m) => typeof m === "string");
+    case "teks":
+      return typeof b.isi === "string";
+    case "gambar":
+      return typeof b.sumber === "string" && teksAtauKosong(b.keterangan);
+    case "tombol":
+      return typeof b.teks === "string" && teksAtauKosong(b.tautan);
+    case "proyek":
+      return typeof b.judul === "string" && teksAtauKosong(b.deskripsi) &&
+        teksAtauKosong(b.tautan) && teksAtauKosong(b.gambar);
+    case "produk":
+      return typeof b.nama === "string" && typeof b.harga === "string" &&
+        teksAtauKosong(b.gambar) && teksAtauKosong(b.tautan);
+    case "banner":
+      return typeof b.judul === "string" && teksAtauKosong(b.gambar) &&
+        teksAtauKosong(b.teks) && teksAtauKosong(b.tombol) &&
+        teksAtauKosong(b.tautan);
+    case "footer":
+      return typeof b.teks === "string";
+    case "footer-kolom":
+      return Array.isArray(b.kolom) && b.kolom.every(
+        (k) => typeof k === "object" && k !== null &&
+          typeof (k as Record<string, unknown>).judul === "string" &&
+          Array.isArray((k as Record<string, unknown>).isi) &&
+          ((k as Record<string, unknown>).isi as unknown[]).every(
+            (i) => typeof i === "string",
+          ),
+      ) && teksAtauKosong(b.teksBawah);
+    case "baris":
+      return Array.isArray(b.kolom) && b.kolom.length >= 1 &&
+        b.kolom.length <= 4 && b.kolom.every(
+          (k) => typeof k === "object" && k !== null &&
+            typeof (k as Record<string, unknown>).lebar === "number" &&
+            Array.isArray((k as Record<string, unknown>).blok) &&
+            ((k as Record<string, unknown>).blok as unknown[]).every(
+              blokCadanganValid,
+            ),
+        );
+    default:
+      return false;
+  }
+}
+
+/**
+ * Baca dan validasi file cadangan JSON. Mengembalikan proyek siap
+ * pakai, atau pesan kesalahan yang dapat ditampilkan ke pengguna.
+ */
+function bacaCadangan(
+  teks: string,
+): { proyek: { nama: string; temaId: string; blok: Blok[] } } | { galat: string } {
+  let data: unknown;
+  try {
+    data = JSON.parse(teks);
+  } catch {
+    return { galat: "File bukan JSON yang valid." };
+  }
+  if (typeof data !== "object" || data === null) {
+    return { galat: "Struktur file cadangan tidak dikenal." };
+  }
+  const c = data as Partial<CadanganProyek>;
+  if (c.format !== "rakitweb-proyek" || c.versi !== 1 || !c.proyek) {
+    return {
+      galat:
+        "File ini bukan cadangan proyek RakitWeb (format/versi tidak cocok).",
+    };
+  }
+  const proyek = c.proyek as Record<string, unknown>;
+  if (typeof proyek.nama !== "string" || proyek.nama.trim() === "") {
+    return { galat: "Nama proyek pada file cadangan tidak valid." };
+  }
+  if (!Array.isArray(proyek.blok) || !proyek.blok.every(blokCadanganValid)) {
+    return {
+      galat:
+        "Isi blok pada file cadangan tidak valid, impor dibatalkan agar proyek yang ada tidak rusak.",
+    };
+  }
+  return {
+    proyek: {
+      nama: proyek.nama,
+      temaId: temaDariId(
+        typeof proyek.temaId === "string" ? proyek.temaId : undefined,
+      ).id,
+      blok: proyek.blok as Blok[],
+    },
+  };
+}
+
 /** Muat semua proyek; pertama kali = migrasi/contoh Portofolio Xenoo. */
 function muatProyekSemua(): Proyek[] {
   try {
@@ -905,6 +1018,8 @@ export default function App() {
   const [mesinSiap, setMesinSiap] = useState(false);
   const [versi, setVersi] = useState("");
   const [galat, setGalat] = useState("");
+  const [galatSimpan, setGalatSimpan] = useState("");
+  const [pesanCadangan, setPesanCadangan] = useState("");
   const [html, setHtml] = useState("");
 
   useEffect(() => {
@@ -1065,8 +1180,12 @@ export default function App() {
   useEffect(() => {
     try {
       localStorage.setItem(KUNCI_PROYEK, JSON.stringify(proyekSemua));
+      setGalatSimpan("");
     } catch {
-      // Penyimpanan penuh/diblokir: aplikasi tetap jalan.
+      setGalatSimpan(
+        "Penyimpanan browser gagal (kemungkinan kuota localStorage penuh). " +
+          "Perubahan terakhir mungkin tidak tersimpan — unduh cadangan JSON proyekmu dari dashboard, lalu hapus proyek atau gambar besar yang tidak diperlukan.",
+      );
     }
   }, [proyekSemua]);
 
@@ -1115,6 +1234,59 @@ export default function App() {
     if (!yakin) return;
     setProyekSemua((lama) => lama.filter((p) => p.id !== proyek.id));
     if (idProyekAktif === proyek.id) setIdProyekAktif(null);
+  }
+
+  /** Unduh cadangan satu proyek sebagai file JSON. */
+  function unduhCadangan(proyek: Proyek) {
+    const cadangan: CadanganProyek = {
+      format: "rakitweb-proyek",
+      versi: 1,
+      diekspor: new Date().toISOString(),
+      proyek: {
+        nama: proyek.nama,
+        temaId: proyek.temaId,
+        blok: structuredClone(proyek.blok),
+      },
+    };
+    const namaBerkas =
+      proyek.nama
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "proyek";
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(cadangan, null, 2)], {
+        type: "application/json;charset=utf-8",
+      }),
+    );
+    const tautan = document.createElement("a");
+    tautan.href = url;
+    tautan.download = `${namaBerkas}.rakitweb.json`;
+    tautan.click();
+    URL.revokeObjectURL(url);
+    setPesanCadangan(
+      `Cadangan proyek "${proyek.nama}" diunduh sebagai ${namaBerkas}.rakitweb.json.`,
+    );
+  }
+
+  /** Impor file cadangan JSON menjadi proyek baru setelah validasi. */
+  async function imporCadangan(berkas: File) {
+    const hasil = bacaCadangan(await berkas.text());
+    if ("galat" in hasil) {
+      setPesanCadangan(`Impor gagal: ${hasil.galat}`);
+      return;
+    }
+    const proyek: Proyek = {
+      id: `proyek-${Date.now()}`,
+      nama: hasil.proyek.nama,
+      temaId: hasil.proyek.temaId,
+      diubah: Date.now(),
+      blok: structuredClone(hasil.proyek.blok),
+    };
+    setProyekSemua((lama) => [...lama, proyek]);
+    setPesanCadangan(
+      `Proyek "${proyek.nama}" berhasil diimpor sebagai proyek baru.`,
+    );
+    bukaProyek(proyek);
   }
 
   function aturTema(temaId: string) {
@@ -1199,9 +1371,28 @@ export default function App() {
     return b ? labelBlok(b.blok) : null;
   })();
 
+  const bannerStatus = (
+    <>
+      {galatSimpan && (
+        <p
+          role="alert"
+          className="border-b border-red-200 bg-red-50 px-6 py-3 text-sm font-medium text-red-700"
+        >
+          ⚠ {galatSimpan}
+        </p>
+      )}
+      {pesanCadangan && (
+        <p className="border-b border-indigo-100 bg-indigo-50 px-6 py-3 text-sm font-medium text-indigo-800">
+          {pesanCadangan}
+        </p>
+      )}
+    </>
+  );
+
   if (tampilan !== "editor" || !proyekAktif) {
     return (
       <div className="min-h-screen bg-slate-100">
+        {bannerStatus}
         <KepalaNavigasi
           tampilan={tampilan === "galeri" ? "galeri" : "dashboard"}
           onPindah={setTampilan}
@@ -1220,6 +1411,8 @@ export default function App() {
             mesinSiap={mesinSiap}
             onBuka={bukaProyek}
             onHapus={hapusProyek}
+            onCadangan={unduhCadangan}
+            onImpor={imporCadangan}
             onBuatBaru={() =>
               buatProyek("Website Baru", "indigo", BLOK_PROYEK_BARU)
             }
@@ -1377,6 +1570,7 @@ export default function App() {
         </button>
       </header>
 
+      {bannerStatus}
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* ── Panel kiri: daftar blok + susunan halaman ──────────── */}
         <aside className="flex h-full min-h-0 w-60 shrink-0 flex-col border-r border-slate-200 bg-white">
@@ -1643,6 +1837,8 @@ function Dashboard({
   mesinSiap,
   onBuka,
   onHapus,
+  onCadangan,
+  onImpor,
   onBuatBaru,
   onKeGaleri,
 }: {
@@ -1650,6 +1846,8 @@ function Dashboard({
   mesinSiap: boolean;
   onBuka: (p: Proyek) => void;
   onHapus: (p: Proyek) => void;
+  onCadangan: (p: Proyek) => void;
+  onImpor: (berkas: File) => void;
   onBuatBaru: () => void;
   onKeGaleri: () => void;
 }) {
@@ -1661,8 +1859,24 @@ function Dashboard({
       </h1>
       <p className="mt-1 text-sm text-slate-500">
         Semua proyek tersimpan otomatis di browser ini — tidak ada
-        server yang menyimpan datamu.
+        server yang menyimpan datamu. Unduh cadangan JSON secara
+        berkala agar proyek tetap aman bila data browser dibersihkan.
       </p>
+      <div className="mt-4">
+        <label className="inline-block cursor-pointer rounded-full border border-[#6366F1] px-4 py-2 text-sm font-bold text-[#6366F1] transition hover:bg-indigo-50">
+          ⬆ Impor Cadangan JSON
+          <input
+            type="file"
+            accept=".json,application/json"
+            className="hidden"
+            onChange={(e) => {
+              const berkas = e.target.files?.[0];
+              if (berkas) onImpor(berkas);
+              e.target.value = "";
+            }}
+          />
+        </label>
+      </div>
       {terurut.length === 0 ? (
         <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
           <p className="font-semibold text-slate-700">
@@ -1721,6 +1935,13 @@ function Dashboard({
                     className="flex-1 rounded-full bg-[#6366F1] px-4 py-2 text-sm font-bold text-white transition hover:bg-indigo-500"
                   >
                     Buka di Editor
+                  </button>
+                  <button
+                    onClick={() => onCadangan(proyek)}
+                    title={`Unduh cadangan JSON proyek ${proyek.nama}`}
+                    className="rounded-full border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 transition hover:border-[#6366F1] hover:text-[#6366F1]"
+                  >
+                    Cadangan
                   </button>
                   <button
                     onClick={() => onHapus(proyek)}
