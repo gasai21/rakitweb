@@ -996,8 +996,25 @@ fn warna_aman(warna: &str) -> String {
     }
 }
 
-/// URL gambar background hanya http(s) tanpa karakter pemutus CSS.
+/// URL gambar hanya http(s) tanpa karakter pemutus CSS, atau data
+/// URL gambar hasil unggahan pengguna (data:image/...;base64,...)
+/// dengan jenis raster yang aman dan ukuran terbatas. SVG dan
+/// data URL non-gambar ditolak karena dapat memuat skrip.
 fn url_gambar_aman(url: &str) -> bool {
+    if let Some(sisa) = url.strip_prefix("data:image/") {
+        // Batas wajar: ±3 juta karakter base64 (≈2,25 MB berkas).
+        if url.len() > 3_000_000 {
+            return false;
+        }
+        let Some((jenis, data)) = sisa.split_once(";base64,") else {
+            return false;
+        };
+        return matches!(jenis, "png" | "jpeg" | "jpg" | "gif" | "webp" | "avif")
+            && !data.is_empty()
+            && data
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '/' | '='));
+    }
     (url.starts_with("https://") || url.starts_with("http://"))
         && !url.chars().any(|c| {
             matches!(c, '\'' | '"' | '(' | ')' | '\\' | '<' | '>' | ' ' | '\n')
@@ -1365,6 +1382,39 @@ mod tests {
         assert!(html.contains("aspect-ratio:4/3"));
         assert!(!html.contains(";height:340px"));
         assert!(html.contains("min-width:min(260px,100%)"));
+    }
+
+    #[test]
+    fn gambar_unggahan_data_url_diterima_yang_aman() {
+        // Data URL raster hasil unggahan tampil di blok gambar dan
+        // ikut ke file ekspor; SVG/HTML/skrip ditolak.
+        let png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=";
+        let json = format!(
+            r##"{{
+            "judul": "Unggahan",
+            "tema": {{ "warnaUtama": "#6366F1", "font": "Inter" }},
+            "blok": [
+                {{ "jenis": "gambar", "sumber": "{png}",
+                   "keterangan": "Foto unggahan" }},
+                {{ "jenis": "hero", "nama": "Halo", "gambar": "{png}" }},
+                {{ "jenis": "banner", "judul": "Promo", "gambar": "{png}" }},
+                {{ "jenis": "gambar",
+                   "sumber": "data:image/svg+xml;base64,PHN2Zz48c2NyaXB0PmFsZXJ0KDEpPC9zY3JpcHQ+PC9zdmc+",
+                   "keterangan": "SVG jahat" }},
+                {{ "jenis": "gambar",
+                   "sumber": "data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==",
+                   "keterangan": "HTML jahat" }}
+            ]
+        }}"##
+        );
+        let html = render(&json);
+        assert!(html.contains(png));
+        assert!(html.contains("Foto unggahan"));
+        assert!(!html.contains("data:image/svg"));
+        assert!(!html.contains("data:text/html"));
+        assert!(!html.contains("<script>"));
+        // Ekspor menyertakan gambar unggahan yang sama.
+        assert!(ekspor(&json).contains(png));
     }
 
     #[test]

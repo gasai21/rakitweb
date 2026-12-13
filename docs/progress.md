@@ -547,3 +547,36 @@ Verifikasi: `npm run build` berhasil (TypeScript strict bersih);
 `dist/` disajikan statis dengan index dan aset .wasm berstatus 200.
 Mesin tidak berubah pada batch ini. Verifikasi visual interaksi
 undo/redo pada browser terjadwal pada tahap rilis berikutnya.
+
+## Unggah gambar dari perangkat
+
+**13 Desember 2026.** Status: Selesai.
+
+- Blok Gambar, Hero, Kartu Produk, Banner Promo, dan Kartu (termasuk
+  blok anak di kolom Baris) kini menyediakan tombol "Unggah dari
+  perangkat" di samping isian URL gambar; kedua cara tetap dapat
+  digunakan.
+- Gambar unggahan disimpan sebagai data URL di dalam proyek,
+  sehingga ikut tersimpan otomatis, ikut pada cadangan JSON, dan
+  disertakan pada file ekspor HTML. Jenis yang diterima: PNG, JPEG,
+  GIF, WebP, dan AVIF, dengan batas ukuran 1,5 MB per berkas dan
+  pesan yang jelas apabila berkas terlalu besar atau jenisnya tidak
+  didukung. Panel pengaturan menampilkan ukuran gambar unggahan
+  yang tersimpan.
+- Mesin render menerima data URL gambar raster yang aman
+  (`data:image/png|jpeg|jpg|gif|webp|avif;base64,…`, ukuran
+  terbatas) dan menolak data URL lain, termasuk SVG dan HTML, yang
+  dapat memuat skrip.
+
+Verifikasi (13 Desember 2026, lingkungan pengembangan yang sama):
+
+- `cargo test`: **15/15 lulus**, termasuk pengujian data URL gambar
+  yang diterima dan data URL SVG/HTML yang ditolak.
+- `wasm-pack build --target web --release`: **berhasil**.
+- Mesin dijalankan di Node: file ekspor menyertakan data URL gambar
+  unggahan dan tidak memuat data URL SVG.
+- `npm run build`: **berhasil** (TypeScript strict bersih);
+  `dist/` disajikan statis dengan index dan aset .wasm berstatus
+  200.
+- Verifikasi visual alur unggah pada browser terjadwal pada tahap
+  rilis berikutnya.

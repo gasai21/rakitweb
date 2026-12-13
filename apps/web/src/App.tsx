@@ -2320,6 +2320,97 @@ function KolomIsian({
 const KELAS_ISIAN =
   "w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#6366F1] focus:ring-2 focus:ring-indigo-100";
 
+/** Batas ukuran berkas gambar unggahan (data URL ikut tersimpan). */
+const BATAS_UNGGAHAN = 1_500_000; // 1,5 MB
+
+/**
+ * Isian gambar: tempel URL, atau unggah dari perangkat. Unggahan
+ * disimpan sebagai data URL di dalam proyek (ikut ke cadangan JSON
+ * dan file ekspor HTML). Jenis yang diterima: PNG, JPEG, GIF,
+ * WebP, AVIF — sejalan dengan validasi mesin render.
+ */
+function IsianGambar({
+  label,
+  nilai,
+  onUbah,
+}: {
+  label: string;
+  nilai: string;
+  onUbah: (nilai: string) => void;
+}) {
+  const [pesan, setPesan] = useState("");
+  const unggahan = nilai.startsWith("data:image/");
+  function saatPilihBerkas(berkas: File) {
+    if (!/^image\/(png|jpeg|gif|webp|avif)$/.test(berkas.type)) {
+      setPesan(
+        "Jenis berkas tidak didukung. Gunakan gambar PNG, JPEG, GIF, WebP, atau AVIF.",
+      );
+      return;
+    }
+    if (berkas.size > BATAS_UNGGAHAN) {
+      setPesan(
+        `Gambar terlalu besar (${(berkas.size / 1_000_000).toFixed(1)} MB). ` +
+          "Batas unggahan 1,5 MB agar proyek tetap muat di penyimpanan browser — " +
+          "perkecil gambarnya, atau pakai URL gambar.",
+      );
+      return;
+    }
+    const pembaca = new FileReader();
+    pembaca.onload = () => {
+      if (typeof pembaca.result === "string") {
+        onUbah(pembaca.result);
+        setPesan(
+          `Gambar "${berkas.name}" terunggah dan tersimpan di proyek.`,
+        );
+      }
+    };
+    pembaca.onerror = () =>
+      setPesan("Gagal membaca berkas gambar, coba berkas lain.");
+    pembaca.readAsDataURL(berkas);
+  }
+  return (
+    <div className="mb-3">
+      <KolomIsian label={label}>
+        <input
+          className={KELAS_ISIAN}
+          value={unggahan ? "" : nilai}
+          placeholder={
+            unggahan
+              ? "Gambar unggahan aktif — tempel URL untuk mengganti"
+              : "https://…"
+          }
+          onChange={(e) => onUbah(e.target.value)}
+        />
+      </KolomIsian>
+      <div className="-mt-1 flex items-center gap-2">
+        <label className="inline-block cursor-pointer rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600 transition hover:border-[#6366F1] hover:bg-indigo-50 hover:text-[#6366F1]">
+          ⬆ Unggah dari perangkat
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/gif,image/webp,image/avif"
+            className="hidden"
+            onChange={(e) => {
+              const berkas = e.target.files?.[0];
+              if (berkas) saatPilihBerkas(berkas);
+              e.target.value = "";
+            }}
+          />
+        </label>
+        {unggahan && (
+          <span className="text-[11px] text-slate-400">
+            Tersimpan di proyek ({Math.round(nilai.length / 1024)} KB)
+          </span>
+        )}
+      </div>
+      {pesan && (
+        <p className="mt-1 text-[11px] leading-snug text-slate-500">
+          {pesan}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function PanelPengaturan({
   blok,
   onUbah,
@@ -2375,14 +2466,11 @@ function PanelPengaturan({
               onChange={(e) => onUbah({ ...blok, label: e.target.value })}
             />
           </KolomIsian>
-          <KolomIsian label="URL gambar kanan (isi = hero dua sisi)">
-            <input
-              className={KELAS_ISIAN}
-              value={blok.gambar ?? ""}
-              placeholder="https://…"
-              onChange={(e) => onUbah({ ...blok, gambar: e.target.value })}
-            />
-          </KolomIsian>
+          <IsianGambar
+            label="URL gambar kanan (isi = hero dua sisi)"
+            nilai={blok.gambar ?? ""}
+            onUbah={(nilaiBaru) => onUbah({ ...blok, gambar: nilaiBaru })}
+          />
         </>
       )}
 
@@ -2416,14 +2504,11 @@ function PanelPengaturan({
 
       {blok.jenis === "gambar" && (
         <>
-          <KolomIsian label="URL gambar">
-            <input
-              className={KELAS_ISIAN}
-              value={blok.sumber}
-              placeholder="https://…"
-              onChange={(e) => onUbah({ ...blok, sumber: e.target.value })}
-            />
-          </KolomIsian>
+          <IsianGambar
+            label="URL gambar"
+            nilai={blok.sumber}
+            onUbah={(nilaiBaru) => onUbah({ ...blok, sumber: nilaiBaru })}
+          />
           <KolomIsian label="Keterangan / teks alternatif">
             <input
               className={KELAS_ISIAN}
@@ -2438,14 +2523,11 @@ function PanelPengaturan({
 
       {blok.jenis === "produk" && (
         <>
-          <KolomIsian label="URL foto produk">
-            <input
-              className={KELAS_ISIAN}
-              value={blok.gambar ?? ""}
-              placeholder="https://…"
-              onChange={(e) => onUbah({ ...blok, gambar: e.target.value })}
-            />
-          </KolomIsian>
+          <IsianGambar
+            label="URL foto produk"
+            nilai={blok.gambar ?? ""}
+            onUbah={(nilaiBaru) => onUbah({ ...blok, gambar: nilaiBaru })}
+          />
           <KolomIsian label="Nama produk">
             <input
               className={KELAS_ISIAN}
@@ -2472,14 +2554,11 @@ function PanelPengaturan({
 
       {blok.jenis === "banner" && (
         <>
-          <KolomIsian label="URL gambar banner">
-            <input
-              className={KELAS_ISIAN}
-              value={blok.gambar ?? ""}
-              placeholder="https://…"
-              onChange={(e) => onUbah({ ...blok, gambar: e.target.value })}
-            />
-          </KolomIsian>
+          <IsianGambar
+            label="URL gambar banner"
+            nilai={blok.gambar ?? ""}
+            onUbah={(nilaiBaru) => onUbah({ ...blok, gambar: nilaiBaru })}
+          />
           <KolomIsian label="Judul banner">
             <input
               className={KELAS_ISIAN}
@@ -2616,13 +2695,11 @@ function PanelPengaturan({
 
       {blok.jenis === "proyek" && (
         <>
-          <KolomIsian label="URL gambar kartu (opsional)">
-            <input
-              className={KELAS_ISIAN}
-              value={blok.gambar ?? ""}
-              onChange={(e) => onUbah({ ...blok, gambar: e.target.value })}
-            />
-          </KolomIsian>
+          <IsianGambar
+            label="URL gambar kartu (opsional)"
+            nilai={blok.gambar ?? ""}
+            onUbah={(nilaiBaru) => onUbah({ ...blok, gambar: nilaiBaru })}
+          />
           <KolomIsian label="Judul kartu">
             <input
               className={KELAS_ISIAN}
@@ -2976,14 +3053,11 @@ function PengaturanBlokAnak({
 
       {blok.jenis === "gambar" && (
         <>
-          <KolomIsian label="URL gambar">
-            <input
-              className={KELAS_ISIAN}
-              value={blok.sumber}
-              placeholder="https://…"
-              onChange={(e) => onUbah({ ...blok, sumber: e.target.value })}
-            />
-          </KolomIsian>
+          <IsianGambar
+            label="URL gambar"
+            nilai={blok.sumber}
+            onUbah={(nilaiBaru) => onUbah({ ...blok, sumber: nilaiBaru })}
+          />
           <KolomIsian label="Keterangan / teks alternatif">
             <input
               className={KELAS_ISIAN}
@@ -3017,13 +3091,11 @@ function PengaturanBlokAnak({
 
       {blok.jenis === "proyek" && (
         <>
-          <KolomIsian label="URL gambar kartu (opsional)">
-            <input
-              className={KELAS_ISIAN}
-              value={blok.gambar ?? ""}
-              onChange={(e) => onUbah({ ...blok, gambar: e.target.value })}
-            />
-          </KolomIsian>
+          <IsianGambar
+            label="URL gambar kartu (opsional)"
+            nilai={blok.gambar ?? ""}
+            onUbah={(nilaiBaru) => onUbah({ ...blok, gambar: nilaiBaru })}
+          />
           <KolomIsian label="Judul kartu">
             <input
               className={KELAS_ISIAN}
@@ -3053,13 +3125,11 @@ function PengaturanBlokAnak({
 
       {blok.jenis === "produk" && (
         <>
-          <KolomIsian label="URL foto produk">
-            <input
-              className={KELAS_ISIAN}
-              value={blok.gambar ?? ""}
-              onChange={(e) => onUbah({ ...blok, gambar: e.target.value })}
-            />
-          </KolomIsian>
+          <IsianGambar
+            label="URL foto produk"
+            nilai={blok.gambar ?? ""}
+            onUbah={(nilaiBaru) => onUbah({ ...blok, gambar: nilaiBaru })}
+          />
           <KolomIsian label="Nama produk">
             <input
               className={KELAS_ISIAN}
