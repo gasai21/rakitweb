@@ -14,6 +14,7 @@ import {
   useSensors,
   type CollisionDetection,
   type DragEndEvent,
+  type DragMoveEvent,
   type DragOverEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
@@ -189,9 +190,9 @@ function blokBaru(jenis: Blok["jenis"]): Blok {
     case "hero":
       return {
         jenis: "hero",
-        nama: "Nama Kamu",
-        peran: "Peran / jabatan singkat",
-        tombol: "Lihat Proyek",
+        nama: "Judul Utama Halaman",
+        peran: "Deskripsi singkat yang menjelaskan halaman ini kepada pengunjung.",
+        tombol: "Mulai Sekarang",
         background: { jenis: "gradasi", dari: "#6366F1", ke: "#0284C7" },
       };
     case "teks":
@@ -1023,6 +1024,25 @@ export default function App() {
     proyekSemua.find((p) => p.id === idProyekAktif) ?? null;
   const [idTerpilih, setIdTerpilih] = useState<number | null>(null);
   const [sedangDrag, setSedangDrag] = useState<string | null>(null);
+  // Garis sisip saat blok palet diseret di atas kanvas: blok baru
+  // masuk di antara blok pada indeks ini, bukan di akhir halaman.
+  const [garisSisip, setGarisSisip] = useState<{
+    indeks: number;
+    atas: number;
+    kiri: number;
+    lebar: number;
+  } | null>(null);
+  const garisSisipRef = useRef<typeof garisSisip>(null);
+  garisSisipRef.current = garisSisip;
+  // Label nama blok terpilih yang melayang di atas sorotan kanvas.
+  const [labelSorotan, setLabelSorotan] = useState<{
+    atas: number;
+    kiri: number;
+    teks: string;
+  } | null>(null);
+  const refBungkusKanvas = useRef<HTMLDivElement>(null);
+  // Gulir kanvas ke blok yang baru ditambah/diduplikat.
+  const gulirKeTerpilih = useRef(false);
   const [cariBlok, setCariBlok] = useState("");
   const [ukuran, setUkuran] = useState<UkuranPratinjau>("desktop");
   const [modePratinjau, setModePratinjau] = useState(false);
@@ -1170,6 +1190,46 @@ export default function App() {
 
   const terpilih = daftarBlok.find((b) => b.id === idTerpilih) ?? null;
 
+  // Sorotan blok terpilih di kanvas editor: garis tepi indigo +
+  // label nama blok melayang. Hanya lapisan editor — HTML hasil
+  // mesin (dan file ekspor) tidak berubah.
+  useEffect(() => {
+    const pratinjau = refPratinjau.current;
+    const bungkus = refBungkusKanvas.current;
+    if (!pratinjau || modePratinjau || tampilan !== "editor") {
+      setLabelSorotan(null);
+      return;
+    }
+    const elemenBlok = Array.from(
+      pratinjau.querySelectorAll<HTMLElement>("[data-rw-indeks]"),
+    );
+    for (const el of elemenBlok) {
+      const anak = el.firstElementChild as HTMLElement | null;
+      if (anak) anak.style.boxShadow = "";
+    }
+    const indeks = daftarBlok.findIndex((b) => b.id === idTerpilih);
+    const sasaran =
+      indeks >= 0
+        ? (elemenBlok[indeks]?.firstElementChild as HTMLElement | null)
+        : null;
+    if (!sasaran || !bungkus) {
+      setLabelSorotan(null);
+      return;
+    }
+    sasaran.style.boxShadow = "inset 0 0 0 2px #6366F1";
+    const kotak = sasaran.getBoundingClientRect();
+    const kotakBungkus = bungkus.getBoundingClientRect();
+    setLabelSorotan({
+      atas: kotak.top - kotakBungkus.top,
+      kiri: kotak.left - kotakBungkus.left,
+      teks: labelBlok(daftarBlok[indeks].blok),
+    });
+    if (gulirKeTerpilih.current) {
+      gulirKeTerpilih.current = false;
+      sasaran.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [html, idTerpilih, daftarBlok, ukuran, modePratinjau, tampilan]);
+
   useEffect(() => {
     const snapshot = daftarBlok.map((b) => structuredClone(b.blok));
     const r = riwayat.current;
@@ -1251,7 +1311,30 @@ export default function App() {
 
   function tambahBlok(jenis: Blok["jenis"]) {
     const baru = bungkus(blokBaru(jenis));
-    setDaftarBlok((lama) => [...lama, baru]);
+    setDaftarBlok((lama) => {
+      // Sisip setelah blok terpilih; bila yang terpilih footer atau
+      // tidak ada pilihan, sisip sebelum footer pertama agar blok
+      // baru tidak terkubur di bawah footer.
+      const iTerpilih = lama.findIndex((b) => b.id === idTerpilih);
+      const terpilihFooter =
+        iTerpilih >= 0 &&
+        (lama[iTerpilih].blok.jenis === "footer" ||
+          lama[iTerpilih].blok.jenis === "footer-kolom");
+      let posisi: number;
+      if (iTerpilih >= 0 && !terpilihFooter) {
+        posisi = iTerpilih + 1;
+      } else {
+        const iFooter = lama.findIndex(
+          (b) =>
+            b.blok.jenis === "footer" || b.blok.jenis === "footer-kolom",
+        );
+        posisi = iFooter >= 0 ? iFooter : lama.length;
+      }
+      const salin = [...lama];
+      salin.splice(posisi, 0, baru);
+      return salin;
+    });
+    gulirKeTerpilih.current = true;
     setIdTerpilih(baru.id);
   }
 
@@ -1285,6 +1368,7 @@ export default function App() {
       hasil.splice(i + 1, 0, salinan);
       return hasil;
     });
+    gulirKeTerpilih.current = true;
     setIdTerpilih(salinan.id);
   }
 
@@ -1496,17 +1580,63 @@ export default function App() {
     setSedangDrag(String(e.active.id));
   }
 
+  /**
+   * Saat blok palet diseret di atas kanvas, tentukan posisi sisip
+   * antarblok terdekat dari kursor dan tampilkan garis sisipnya,
+   * sehingga blok jatuh persis di posisi yang dituju.
+   */
+  function saatDragBergerak(e: DragMoveEvent) {
+    const aktif = String(e.active.id);
+    const tujuan = e.over ? String(e.over.id) : null;
+    if (!aktif.startsWith("palet:") || tujuan !== "kanvas") {
+      if (garisSisipRef.current) setGarisSisip(null);
+      return;
+    }
+    const pratinjau = refPratinjau.current;
+    const bungkus = refBungkusKanvas.current;
+    const kejadian = e.activatorEvent as PointerEvent | undefined;
+    if (!pratinjau || !bungkus || !kejadian) return;
+    const yKursor = kejadian.clientY + e.delta.y;
+    const kotakBungkus = bungkus.getBoundingClientRect();
+    const kotakPratinjau = pratinjau.getBoundingClientRect();
+    const elemenBlok = Array.from(
+      pratinjau.querySelectorAll<HTMLElement>("[data-rw-indeks]"),
+    )
+      .map((el) => el.firstElementChild as HTMLElement | null)
+      .filter((el): el is HTMLElement => el !== null);
+    let indeks = elemenBlok.length;
+    let atas = kotakPratinjau.bottom - kotakBungkus.top;
+    for (let i = 0; i < elemenBlok.length; i++) {
+      const kotak = elemenBlok[i].getBoundingClientRect();
+      if (yKursor < kotak.top + kotak.height / 2) {
+        indeks = i;
+        atas = kotak.top - kotakBungkus.top;
+        break;
+      }
+    }
+    setGarisSisip({
+      indeks,
+      atas,
+      kiri: kotakPratinjau.left - kotakBungkus.left,
+      lebar: kotakPratinjau.width,
+    });
+  }
+
   function saatDragSelesai(e: DragEndEvent) {
     setSedangDrag(null);
+    setGarisSisip(null);
     const aktif = String(e.active.id);
     const tujuan = e.over ? String(e.over.id) : null;
     if (!tujuan) return;
 
     if (aktif.startsWith("palet:")) {
       // Blok baru dari panel kiri: jatuh di atas blok susunan =
-      // sisip sebelum blok itu; jatuh di kanvas/susunan = di akhir.
+      // sisip sebelum blok itu; jatuh di kanvas = sisip di posisi
+      // garis sisip antarblok terdekat dari kursor.
       const jenis = aktif.slice("palet:".length) as Blok["jenis"];
       const baru = bungkus(blokBaru(jenis));
+      const sisipKanvas =
+        tujuan === "kanvas" ? garisSisipRef.current : null;
       setDaftarBlok((lama) => {
         if (tujuan.startsWith("blok:")) {
           const i = lama.findIndex(
@@ -1518,8 +1648,19 @@ export default function App() {
             return salin;
           }
         }
+        if (sisipKanvas) {
+          const salin = [...lama];
+          salin.splice(
+            Math.min(sisipKanvas.indeks, salin.length),
+            0,
+            baru,
+          );
+          return salin;
+        }
         return [...lama, baru];
       });
+      setGarisSisip(null);
+      gulirKeTerpilih.current = true;
       setIdTerpilih(baru.id);
       return;
     }
@@ -1722,8 +1863,12 @@ export default function App() {
       autoScroll={{ threshold: { x: 0.15, y: 0.15 }, acceleration: 12 }}
       onDragStart={saatDragMulai}
       onDragOver={saatDragDiAtas}
+      onDragMove={saatDragBergerak}
       onDragEnd={saatDragSelesai}
-      onDragCancel={() => setSedangDrag(null)}
+      onDragCancel={() => {
+        setSedangDrag(null);
+        setGarisSisip(null);
+      }}
     >
     <div className="flex h-dvh flex-col overflow-hidden bg-slate-100">
       {modalKonfirmasi}
@@ -1853,7 +1998,8 @@ export default function App() {
             )}
             <p className="mt-2 text-[11px] leading-snug text-slate-400">
               Drag blok ke susunan/kanvas untuk menaruh di posisi yang
-              dituju, atau klik untuk menambah di akhir.
+              dituju, atau klik untuk menambah setelah blok terpilih
+              (sebelum footer).
             </p>
           </section>
 
@@ -1913,6 +2059,7 @@ export default function App() {
 
         {/* ── Kanvas tengah: pratinjau dari mesin Wasm ───────────── */}
         <KanvasJatuhan>
+          <div ref={refBungkusKanvas} className="relative">
           {galat ? (
             <p className="mx-auto max-w-xl rounded-xl bg-red-50 p-4 text-red-700">
               Gagal memuat mesin Wasm: {galat}
@@ -1940,6 +2087,30 @@ export default function App() {
               }}
             />
           )}
+          {garisSisip && (
+            <div
+              aria-hidden
+              className="pointer-events-none absolute z-20 h-1 -translate-y-1/2 rounded-full bg-[#6366F1] shadow-[0_0_0_2px_rgba(99,102,241,.35)]"
+              style={{
+                top: garisSisip.atas,
+                left: garisSisip.kiri,
+                width: garisSisip.lebar,
+              }}
+            />
+          )}
+          {labelSorotan && !garisSisip && (
+            <span
+              aria-hidden
+              className="pointer-events-none absolute z-20 max-w-56 -translate-y-1/2 truncate rounded-full bg-[#6366F1] px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap text-white shadow"
+              style={{
+                top: labelSorotan.atas,
+                left: labelSorotan.kiri + 8,
+              }}
+            >
+              {labelSorotan.teks}
+            </span>
+          )}
+          </div>
         </KanvasJatuhan>
 
         {/* ── Panel kanan: pengaturan blok terpilih ──────────────── */}
@@ -1995,7 +2166,8 @@ export default function App() {
             />
           ) : (
             <p className="text-sm text-slate-400">
-              Pilih blok dari susunan halaman untuk mengatur isinya.
+              Pilih blok dari susunan halaman, atau klik langsung
+              bagian halaman di kanvas tengah, untuk mengatur isinya.
             </p>
           )}
         </aside>
@@ -2616,16 +2788,18 @@ function PanelPengaturan({
       {/* Isi teks per jenis blok */}
       {blok.jenis === "hero" && (
         <>
-          <KolomIsian label="Nama">
-            <input
+          <KolomIsian label="Judul">
+            <textarea
               className={KELAS_ISIAN}
+              rows={2}
               value={blok.nama}
               onChange={(e) => onUbah({ ...blok, nama: e.target.value })}
             />
           </KolomIsian>
-          <KolomIsian label="Peran / jabatan">
-            <input
+          <KolomIsian label="Deskripsi">
+            <textarea
               className={KELAS_ISIAN}
+              rows={3}
               value={blok.peran ?? ""}
               onChange={(e) => onUbah({ ...blok, peran: e.target.value })}
             />

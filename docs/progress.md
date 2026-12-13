@@ -692,3 +692,26 @@ Verifikasi: `cargo test` 18/18 lulus (termasuk kontras tema gelap,
 hamburger navbar, dan ukuran gambar); build WebAssembly dan
 `npm run build` berhasil; `dist/` disajikan statis dengan index
 dan aset .wasm berstatus 200.
+
+## Perbaikan uji kegunaan: posisi sisip, sorotan blok, label Hero
+
+**13 Desember 2026.** Status: Selesai.
+
+- **Seret ke kanvas menyisip di posisi dituju:** garis sisip
+  antarblok mengikuti kursor selama blok palet diseret di atas
+  kanvas, dan blok baru masuk pada posisi tersebut, bukan di akhir
+  halaman.
+- **Klik tambah blok:** blok baru disisipkan setelah blok terpilih
+  (atau sebelum footer bila tidak ada pilihan/footer terpilih),
+  terpilih otomatis, dan kanvas bergeser menampilkannya.
+- **Sorotan blok terpilih:** blok yang dipilih diberi garis tepi
+  dan label nama pada kanvas editor; petunjuk panel pengaturan
+  menyebut kanvas dapat diklik untuk memilih blok.
+- **Label Hero:** isian panel menjadi Judul/Deskripsi dengan kotak
+  teks multi-baris; isi bawaan Hero baru bersifat netral untuk
+  segala jenis halaman.
+
+Verifikasi: `npm run build` berhasil (TypeScript strict bersih);
+`dist/` disajikan statis dengan index dan aset .wasm berstatus
+200. Rasa seret pada peramban sungguhan diverifikasi pada tahap
+rilis berikutnya.
