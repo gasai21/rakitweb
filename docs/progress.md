@@ -580,3 +580,28 @@ Verifikasi (13 Desember 2026, lingkungan pengembangan yang sama):
   200.
 - Verifikasi visual alur unggah pada browser terjadwal pada tahap
   rilis berikutnya.
+
+## Perbaikan Baris: kolom berdampingan dan jumlah kolom fleksibel
+
+**13 Desember 2026.** Status: Selesai.
+
+- **Penyebab kolom menumpuk:** kolom Baris memakai basis flex persen
+  yang jumlahnya 100% ditambah jarak antar-kolom, sehingga totalnya
+  melebihi wadah dan kolom terakhir turun ke bawah. Mesin kini
+  memakai flex-grow proporsional terhadap lebar kolom dengan basis 0,
+  sehingga kolom selalu berdampingan kanan-kiri pada wadah lebar.
+- **Menumpuk hanya pada wadah sempit:** container query menumpuk
+  kolom menjadi atas-bawah bila lebar wadah halaman/pratinjau
+  640px atau kurang, berlaku sama pada pratinjau editor (termasuk
+  mode ukuran HP) dan file ekspor.
+- **Jumlah kolom fleksibel 1–6:** panel pengaturan Baris menyediakan
+  tombol tambah/kurangi kolom (pengurangan kolom berisi blok meminta
+  konfirmasi), tombol samakan lebar, dan penggeser lebar relatif per
+  kolom. Blok anak per kolom tetap bekerja; data lama dua kolom
+  terbaca tanpa migrasi. Validasi cadangan JSON menerima 1–6 kolom.
+
+Verifikasi: `cargo test` 16/16 lulus, termasuk Baris empat kolom
+berdampingan dan aturan menumpuk pada ekspor; ekspor Baris empat
+kolom dibuktikan di Node; `npm run build` berhasil; `dist/`
+disajikan statis dengan index dan aset .wasm berstatus 200.
+Verifikasi visual pada browser terjadwal pada tahap rilis berikutnya.

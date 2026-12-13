@@ -102,16 +102,17 @@ pub fn ekspor(dokumen_json: &str) -> String {
 fn css_ekspor(tema: &TemaTerap) -> String {
     format!(
         "*{{box-sizing:border-box}}\
-html,body{{margin:0;padding:0;width:100%;overflow-x:hidden}}\
+html,body{{margin:0;padding:0;width:100%;overflow-x:hidden;container-type:inline-size}}\
 body{{background:{latar};color:{teks};\
 font-family:'{font}',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;\
 -webkit-font-smoothing:antialiased}}\
-.rakitweb-halaman{{width:100%;max-width:960px;margin:0 auto;padding:0;overflow-x:hidden}}\
+.rakitweb-halaman{{width:100%;max-width:960px;margin:0 auto;padding:0;overflow-x:hidden;container-type:inline-size}}\
 .rakitweb-halaman>section{{border-radius:0!important;max-width:100%}}\
 img{{max-width:100%;height:auto}}\
 [data-parallax]{{background-repeat:no-repeat}}\
 @media (max-width:640px){{\
 h1{{font-size:28px!important}}}}\
+@container (max-width:640px){{.rw-baris{{flex-direction:column}}.rw-kolom{{width:100%}}}}\
 @media (prefers-reduced-motion:reduce){{\
 *{{animation:none!important;transition:none!important}}}}",
         latar = tema.latar,
@@ -936,25 +937,25 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String) {
             background,
             parallax,
         } => {
-            let total: f64 = kolom.iter().map(|k| k.lebar).sum();
             let bg = gaya_background(background);
             let padding = if bg.is_empty() {
                 ""
             } else {
                 "padding:8px 16px;border-radius:12px;"
             };
+            // Kolom berdampingan: flex-grow proporsional terhadap
+            // `lebar` dengan basis 0, sehingga total lebar + gap tidak
+            // pernah melebihi wadah (basis persen + gap menyebabkan
+            // kolom terakhir wrap ke bawah). Menumpuk hanya pada
+            // wadah sempit lewat container query `.rw-baris`.
             html.push_str(&format!(
-                "<div{} style=\"{bg}{padding}display:flex;gap:16px;flex-wrap:wrap;margin:16px 0\">",
+                "<div{} class=\"rw-baris\" style=\"{bg}{padding}display:flex;gap:16px;margin:16px 0;box-sizing:border-box\">",
                 atribut_parallax(parallax)
             ));
             for k in kolom {
-                let persen = if total > 0.0 {
-                    k.lebar / total * 100.0
-                } else {
-                    100.0 / kolom.len().max(1) as f64
-                };
+                let tumbuh = if k.lebar > 0.0 { k.lebar } else { 1.0 };
                 html.push_str(&format!(
-                    "<div style=\"flex:1 1 {persen:.1}%;min-width:min(160px,100%);box-sizing:border-box\">"
+                    "<div class=\"rw-kolom\" style=\"flex:{tumbuh:.2} 1 0%;min-width:0;box-sizing:border-box\">"
                 ));
                 for b in &k.blok {
                     render_blok(b, tema, html);
@@ -1058,7 +1059,34 @@ mod tests {
         }"##;
         let html = render(json);
         assert!(html.contains("Kiri") && html.contains("Kanan"));
-        assert!(html.contains("60.0%") && html.contains("40.0%"));
+        // Berdampingan: flex-grow proporsional basis 0, tanpa wrap
+        // (basis persen + gap membuat kolom terakhir turun).
+        assert!(html.contains("class=\"rw-baris\""));
+        assert!(html.contains("flex:60.00 1 0%"));
+        assert!(html.contains("flex:40.00 1 0%"));
+        assert!(!html.contains("flex-wrap:wrap;margin:16px 0"));
+    }
+
+    #[test]
+    fn baris_empat_kolom_berdampingan_dan_ekspor_menumpuk_di_sempit() {
+        let json = r##"{
+            "judul": "Uji",
+            "tema": { "warnaUtama": "#6366F1", "font": "Inter" },
+            "blok": [
+                { "jenis": "baris", "kolom": [
+                    { "lebar": 50, "blok": [{ "jenis": "teks", "isi": "Satu" }] },
+                    { "lebar": 50, "blok": [{ "jenis": "teks", "isi": "Dua" }] },
+                    { "lebar": 50, "blok": [{ "jenis": "teks", "isi": "Tiga" }] },
+                    { "lebar": 50, "blok": [{ "jenis": "teks", "isi": "Empat" }] }
+                ] }
+            ]
+        }"##;
+        let html = render(json);
+        assert_eq!(html.matches("class=\"rw-kolom\"").count(), 4);
+        assert_eq!(html.matches("flex:50.00 1 0%").count(), 4);
+        let berkas = ekspor(json);
+        assert!(berkas.contains("@container (max-width:640px)"));
+        assert!(berkas.contains(".rw-baris{flex-direction:column}"));
     }
 
     #[test]
@@ -1370,10 +1398,10 @@ mod tests {
         }"##;
         let html = ekspor(json);
         assert!(html.contains(
-            "html,body{margin:0;padding:0;width:100%;overflow-x:hidden}"
+            "html,body{margin:0;padding:0;width:100%;overflow-x:hidden;container-type:inline-size}"
         ));
         assert!(html.contains(
-            ".rakitweb-halaman{width:100%;max-width:960px;margin:0 auto;padding:0;overflow-x:hidden}"
+            ".rakitweb-halaman{width:100%;max-width:960px;margin:0 auto;padding:0;overflow-x:hidden;container-type:inline-size}"
         ));
         assert!(html.contains(
             ".rakitweb-halaman>section{border-radius:0!important;max-width:100%}"

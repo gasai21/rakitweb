@@ -11,3 +11,11 @@ body {
   background: #f8fafc;
   color: #111827;
 }
+
+/* Baris/kolom hasil render mesin: berdampingan di wadah lebar,
+   menumpuk hanya bila wadah pratinjau sempit (mis. ukuran HP). */
+.rw-baris { }
+@container (max-width: 640px) {
+  .rw-baris { flex-direction: column; }
+  .rw-kolom { width: 100%; }
+}

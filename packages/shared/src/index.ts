@@ -156,7 +156,7 @@ export interface Kolom {
   blok: Blok[];
 }
 
-/** Baris berisi 2–4 kolom; di HP kolom menumpuk ke bawah. */
+/** Baris berisi 1–6 kolom berdampingan; pada wadah sempit kolom menumpuk ke bawah. */
 export interface BlokBaris extends BlokDasar {
   jenis: "baris";
   kolom: Kolom[];

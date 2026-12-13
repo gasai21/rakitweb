@@ -886,7 +886,7 @@ function blokCadanganValid(data: unknown): data is Blok {
       ) && teksAtauKosong(b.teksBawah);
     case "baris":
       return Array.isArray(b.kolom) && b.kolom.length >= 1 &&
-        b.kolom.length <= 4 && b.kolom.every(
+        b.kolom.length <= 6 && b.kolom.every(
           (k) => typeof k === "object" && k !== null &&
             typeof (k as Record<string, unknown>).lebar === "number" &&
             Array.isArray((k as Record<string, unknown>).blok) &&
@@ -1582,7 +1582,7 @@ export default function App() {
           ) : (
             <div
               ref={refPratinjau}
-              className="mx-auto bg-white shadow-md transition-[max-width] duration-300"
+              className="mx-auto bg-white shadow-md transition-[max-width] duration-300 [container-type:inline-size]"
               style={{ maxWidth: LEBAR_PRATINJAU[ukuran] }}
               // HTML keluaran mesin render kita sendiri; teks pengguna
               // sudah di-escape di sisi Rust (lihat crates/engine).
@@ -1776,7 +1776,7 @@ export default function App() {
           ) : (
             <div
               ref={refPratinjau}
-              className="mx-auto rounded-2xl bg-white px-6 py-2 shadow-sm ring-1 ring-slate-200 transition-[max-width] duration-300"
+              className="mx-auto rounded-2xl bg-white px-6 py-2 shadow-sm ring-1 ring-slate-200 transition-[max-width] duration-300 [container-type:inline-size]"
               style={{ maxWidth: LEBAR_PRATINJAU[ukuran] }}
               // HTML keluaran mesin render kita sendiri; teks pengguna
               // sudah di-escape di sisi Rust (lihat crates/engine).
@@ -1929,7 +1929,7 @@ function MiniPratinjau({
     <div className="pointer-events-none h-40 overflow-hidden bg-white">
       {html ? (
         <div
-          className="w-[200%] origin-top-left scale-50"
+          className="w-[200%] origin-top-left scale-50 [container-type:inline-size]"
           // HTML keluaran mesin render kita sendiri; teks pengguna
           // sudah di-escape di sisi Rust (lihat crates/engine).
           dangerouslySetInnerHTML={{ __html: html }}
@@ -2892,6 +2892,35 @@ function PengaturanBaris({
     });
   }
 
+  function aturJumlahKolom(jumlah: number) {
+    if (jumlah === blok.kolom.length) return;
+    if (jumlah < blok.kolom.length) {
+      const terbuang = blok.kolom.slice(jumlah);
+      if (
+        terbuang.some((k) => k.blok.length > 0) &&
+        !window.confirm(
+          "Kolom yang dikurangi berisi blok. Blok di dalamnya ikut terhapus. Lanjutkan?",
+        )
+      ) {
+        return;
+      }
+      onUbah({ ...blok, kolom: blok.kolom.slice(0, jumlah) });
+      return;
+    }
+    const tambahan = Array.from(
+      { length: jumlah - blok.kolom.length },
+      () => ({ lebar: 50, blok: [] as Blok[] }),
+    );
+    onUbah({ ...blok, kolom: [...blok.kolom, ...tambahan] });
+  }
+
+  function samakanLebar() {
+    onUbah({
+      ...blok,
+      kolom: blok.kolom.map((k) => ({ ...k, lebar: 50 })),
+    });
+  }
+
   function ubahKolom(indeks: number, anak: Blok[]) {
     onUbah({
       ...blok,
@@ -2903,6 +2932,39 @@ function PengaturanBaris({
 
   return (
     <>
+      <KolomIsian label="Jumlah kolom berdampingan">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => aturJumlahKolom(Math.max(1, blok.kolom.length - 1))}
+            disabled={blok.kolom.length <= 1}
+            title="Kurangi kolom"
+            className="rounded-lg border border-slate-200 px-3 py-1.5 font-bold text-slate-600 transition hover:border-[#6366F1] hover:text-[#6366F1] disabled:opacity-40"
+          >
+            −
+          </button>
+          <span className="min-w-16 text-center text-sm font-semibold text-slate-700">
+            {blok.kolom.length} kolom
+          </span>
+          <button
+            onClick={() => aturJumlahKolom(Math.min(6, blok.kolom.length + 1))}
+            disabled={blok.kolom.length >= 6}
+            title="Tambah kolom (maksimal 6)"
+            className="rounded-lg border border-slate-200 px-3 py-1.5 font-bold text-slate-600 transition hover:border-[#6366F1] hover:text-[#6366F1] disabled:opacity-40"
+          >
+            +
+          </button>
+          <button
+            onClick={samakanLebar}
+            title="Buat semua kolom sama lebar"
+            className="ml-auto rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-[#6366F1] hover:text-[#6366F1]"
+          >
+            Samakan lebar
+          </button>
+        </div>
+        <span className="mt-1 block text-[11px] text-slate-400">
+          Kolom tampil kanan-kiri; di layar HP otomatis menumpuk ke bawah.
+        </span>
+      </KolomIsian>
       {duaKolom && (
         <KolomIsian label="Lebar kolom (kiri : kanan)">
           <select
@@ -2924,6 +2986,25 @@ function PengaturanBaris({
           <p className="mb-2 text-sm font-semibold text-slate-700">
             Kolom {i + 1}
           </p>
+          <label className="mb-3 block text-xs text-slate-500">
+            Lebar relatif kolom ini
+            <input
+              type="range"
+              min={10}
+              max={90}
+              step={5}
+              value={Math.min(90, Math.max(10, kolom.lebar))}
+              onChange={(e) =>
+                onUbah({
+                  ...blok,
+                  kolom: blok.kolom.map((k, j) =>
+                    j === i ? { ...k, lebar: Number(e.target.value) } : k,
+                  ),
+                })
+              }
+              className="w-full accent-[#6366F1]"
+            />
+          </label>
           {kolom.blok.length === 0 && (
             <p className="mb-2 text-sm text-slate-400">
               Kolom kosong — tambahkan blok anak di bawah ini.
