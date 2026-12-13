@@ -785,3 +785,52 @@ Verifikasi: pemetaan persentase diuji pada sembilan kasus
 60/40) dan seluruhnya lulus; `cargo test` 18/18 lulus;
 `npm run build` berhasil; `dist/` disajikan statis dengan index
 dan aset .wasm berstatus 200.
+
+## Sprint poles: sunting teks langsung di pratinjau
+
+**13 Desember 2026.** Status: Selesai.
+
+- Mesin render memberi penanda per kolom teks pada render editor
+  (`data-rw-edit`, mis. `0.nama` dan `1.kolom.0.blok.0.harga`),
+  mencakup judul, deskripsi, nama dan harga produk, menu navbar,
+  isi kolom footer, serta blok anak di kolom Baris. Penanda indeks
+  blok dan penanda sunting tidak disertakan pada file ekspor.
+- Di kanvas editor, mengklik teks menjadikannya dapat disunting
+  di tempat: Enter atau klik di luar menyimpan, Esc membatalkan,
+  tempelan dibatasi teks polos. Perubahan tersimpan ke blok yang
+  sama sehingga panel pengaturan tetap sinkron dan undo/redo
+  tetap bekerja.
+
+Verifikasi: `cargo test` 19/19 lulus, termasuk pengujian penanda
+sunting hanya pada render editor dan ekspor tanpa penanda;
+`wasm-pack build` berhasil dan penanda dibuktikan pada modul
+WebAssembly di Node; `npm run build` berhasil; `dist/` disajikan
+statis dengan index dan aset .wasm berstatus 200. Rasa sunting
+langsung pada peramban sungguhan diverifikasi pada tahap rilis
+berikutnya.
+
+## Sprint poles: pratinjau template, duplikat proyek, indikator tersimpan, panduan awal
+
+**13 Desember 2026.** Status: Selesai.
+
+- **Pratinjau template besar:** setiap kartu galeri template
+  dilengkapi tombol Pratinjau (klik gambar mini juga membuka)
+  yang menampilkan template utuh layar penuh dengan pilihan
+  ukuran HP dan Desktop, tombol Pakai Template Ini, dan tombol
+  kembali/Esc, sebelum template dijadikan proyek.
+- **Duplikat proyek:** kartu proyek pada dashboard dilengkapi
+  tombol Duplikat yang menyalin proyek beserta tema dan susunan
+  bloknya dengan nama berakhiran "Salinan".
+- **Indikator tersimpan:** toolbar editor menampilkan status
+  "Menyimpan…", "✓ Tersimpan" beserta jam penyimpanan terakhir,
+  atau peringatan apabila penyimpanan gagal, pada setiap
+  perubahan.
+- **Panduan awal:** pengguna pertama kali disambut panduan tiga
+  langkah (pilih template, klik teks untuk menyunting, pratinjau
+  lalu ekspor) yang dapat ditutup dan tidak tampil lagi setelah
+  ditutup, berdasarkan penanda pada penyimpanan browser.
+
+Verifikasi: `npm run build` berhasil (TypeScript strict bersih);
+`dist/` disajikan statis dengan index dan aset .wasm berstatus
+200. Mesin tidak berubah pada batch ini. Verifikasi visual pada
+peramban sungguhan terjadwal pada tahap rilis berikutnya.

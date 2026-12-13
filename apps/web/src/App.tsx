@@ -1069,6 +1069,25 @@ export default function App() {
   const [mesinSiap, setMesinSiap] = useState(false);
   const [galat, setGalat] = useState("");
   const [galatSimpan, setGalatSimpan] = useState("");
+  // Indikator penyimpanan toolbar editor: setiap perubahan
+  // ditandai "Menyimpan…" lalu "Tersimpan" beserta jamnya.
+  const [statusSimpan, setStatusSimpan] = useState<
+    "tersimpan" | "menyimpan"
+  >("tersimpan");
+  const [waktuSimpan, setWaktuSimpan] = useState<number | null>(null);
+  // Panduan awal pengguna pertama kali; tidak tampil lagi setelah
+  // ditutup (penanda di localStorage perangkat pengguna).
+  const [tampilPanduan, setTampilPanduan] = useState(
+    () => localStorage.getItem("rakitweb:panduan-awal") !== "selesai",
+  );
+  function tutupPanduan() {
+    try {
+      localStorage.setItem("rakitweb:panduan-awal", "selesai");
+    } catch {
+      // Penanda gagal disimpan: panduan tetap ditutup sesi ini.
+    }
+    setTampilPanduan(false);
+  }
   const [pesanCadangan, setPesanCadangan] = useState("");
   // Dialog konfirmasi di dalam aplikasi (pengganti window.confirm
   // yang pada sebagian lingkungan tidak tampil sehingga tindakan
@@ -1490,6 +1509,8 @@ export default function App() {
     try {
       localStorage.setItem(KUNCI_PROYEK, JSON.stringify(proyekSemua));
       setGalatSimpan("");
+      setStatusSimpan("tersimpan");
+      setWaktuSimpan(Date.now());
     } catch {
       setGalatSimpan(
         "Penyimpanan browser gagal (kemungkinan kuota localStorage penuh). " +
@@ -1506,6 +1527,7 @@ export default function App() {
       return;
     }
     if (!idProyekAktif) return;
+    setStatusSimpan("menyimpan");
     const blok = daftarBlok.map((b) => b.blok);
     setProyekSemua((lama) =>
       lama.map((p) =>
@@ -1539,6 +1561,20 @@ export default function App() {
     };
     setProyekSemua((lama) => [...lama, proyek]);
     bukaProyek(proyek);
+  }
+
+  function duplikatProyek(proyek: Proyek) {
+    const salinan: Proyek = {
+      id: `proyek-${Date.now()}`,
+      nama: `${proyek.nama} Salinan`,
+      temaId: proyek.temaId,
+      diubah: Date.now(),
+      blok: structuredClone(proyek.blok),
+    };
+    setProyekSemua((lama) => [...lama, salinan]);
+    setPesanCadangan(
+      `Proyek "${proyek.nama}" diduplikat menjadi "${salinan.nama}".`,
+    );
   }
 
   function hapusProyek(proyek: Proyek) {
@@ -1913,6 +1949,57 @@ export default function App() {
           </div>
         )}
         {bannerStatus}
+        {tampilPanduan && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Panduan awal RakitWeb"
+            onClick={tutupPanduan}
+          >
+            <div
+              className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h2 className="text-lg font-bold text-slate-800">
+                Selamat datang di RakitWeb 👋
+              </h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Bikin website sendiri dari blok, tanpa menulis kode.
+                Tiga langkah saja:
+              </p>
+              <ol className="mt-4 space-y-3 text-sm text-slate-700">
+                <li>
+                  <strong>1. Pilih template</strong> — atau mulai dari
+                  halaman kosong, lewat tombol Buat Website Baru.
+                </li>
+                <li>
+                  <strong>2. Klik teks untuk menyunting</strong> —
+                  seret blok untuk menambah dan mengatur urutan;
+                  semua tersimpan otomatis.
+                </li>
+                <li>
+                  <strong>3. Pratinjau lalu ekspor</strong> — lihat
+                  tampilan pengunjung, lalu unduh sebagai satu file
+                  HTML.
+                </li>
+              </ol>
+              <button
+                autoFocus
+                onClick={tutupPanduan}
+                className="mt-5 w-full rounded-full bg-[#6366F1] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-500"
+              >
+                Mulai Membuat Website
+              </button>
+              <button
+                onClick={tutupPanduan}
+                className="mt-2 w-full rounded-full px-4 py-2 text-sm font-semibold text-slate-500 transition hover:bg-slate-50"
+              >
+                Lewati
+              </button>
+            </div>
+          </div>
+        )}
         <KepalaNavigasi
           tampilan={tampilan === "galeri" ? "galeri" : "dashboard"}
           onPindah={setTampilan}
@@ -1930,6 +2017,7 @@ export default function App() {
             proyekSemua={proyekSemua}
             mesinSiap={mesinSiap}
             onBuka={bukaProyek}
+            onDuplikat={duplikatProyek}
             onHapus={hapusProyek}
             onCadangan={unduhCadangan}
             onImpor={imporCadangan}
@@ -2055,6 +2143,27 @@ export default function App() {
           title="Nama proyek (bisa diganti)"
           className="w-48 rounded-lg border border-transparent px-2 py-1 text-sm font-semibold text-slate-700 outline-none transition hover:border-slate-200 focus:border-[#6366F1] focus:ring-2 focus:ring-indigo-100"
         />
+        <span
+          role="status"
+          title="Perubahan tersimpan otomatis di browser ini"
+          className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
+            galatSimpan
+              ? "bg-red-50 text-red-600"
+              : statusSimpan === "menyimpan"
+                ? "bg-amber-50 text-amber-700"
+                : "bg-emerald-50 text-emerald-700"
+          }`}
+        >
+          {galatSimpan
+            ? "⚠ Gagal menyimpan"
+            : statusSimpan === "menyimpan"
+              ? "Menyimpan…"
+              : `✓ Tersimpan${
+                  waktuSimpan
+                    ? ` ${new Date(waktuSimpan).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}`
+                    : ""
+                }`}
+        </span>
 
         <div className="mx-auto flex rounded-full bg-slate-100 p-1 text-sm">
           {(
@@ -2505,6 +2614,7 @@ function Dashboard({
   proyekSemua,
   mesinSiap,
   onBuka,
+  onDuplikat,
   onHapus,
   onCadangan,
   onImpor,
@@ -2514,6 +2624,7 @@ function Dashboard({
   proyekSemua: Proyek[];
   mesinSiap: boolean;
   onBuka: (p: Proyek) => void;
+  onDuplikat: (p: Proyek) => void;
   onHapus: (p: Proyek) => void;
   onCadangan: (p: Proyek) => void;
   onImpor: (berkas: File) => void;
@@ -2595,12 +2706,19 @@ function Dashboard({
                   Terakhir diubah {formatDiubah(proyek.diubah)} · Tema{" "}
                   {temaDariId(proyek.temaId).nama}
                 </p>
-                <div className="mt-3 flex gap-2">
+                <div className="mt-3 flex flex-wrap gap-2">
                   <button
                     onClick={() => onBuka(proyek)}
                     className="flex-1 rounded-full bg-[#6366F1] px-4 py-2 text-sm font-bold text-white transition hover:bg-indigo-500"
                   >
                     Buka di Editor
+                  </button>
+                  <button
+                    onClick={() => onDuplikat(proyek)}
+                    title={`Duplikat proyek ${proyek.nama}`}
+                    className="rounded-full border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 transition hover:border-[#6366F1] hover:text-[#6366F1]"
+                  >
+                    Duplikat
                   </button>
                   <button
                     onClick={() => onCadangan(proyek)}
@@ -2634,6 +2752,88 @@ function GaleriTemplate({
   mesinSiap: boolean;
   onPakai: (t: Template) => void;
 }) {
+  const [pratinjau, setPratinjau] = useState<Template | null>(null);
+  const [ukuranPratinjau, setUkuranPratinjau] =
+    useState<UkuranPratinjau>("desktop");
+  useEffect(() => {
+    if (!pratinjau) return;
+    const saatTombol = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPratinjau(null);
+    };
+    window.addEventListener("keydown", saatTombol);
+    return () => window.removeEventListener("keydown", saatTombol);
+  }, [pratinjau]);
+  const htmlPratinjau = useMemo(
+    () =>
+      pratinjau && mesinSiap
+        ? render(
+            JSON.stringify({
+              judul: pratinjau.nama,
+              tema: temaDariId(pratinjau.temaId).tema,
+              blok: pratinjau.blok,
+            } satisfies Dokumen),
+          )
+        : "",
+    [pratinjau, mesinSiap],
+  );
+  if (pratinjau) {
+    return (
+      <div className="flex min-h-screen flex-col bg-slate-200">
+        <header className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white px-4 py-2.5">
+          <button
+            onClick={() => setPratinjau(null)}
+            className="rounded-full border border-slate-200 px-3 py-1 text-sm font-medium text-slate-600 transition hover:border-[#6366F1] hover:text-[#6366F1]"
+          >
+            ← Kembali ke Galeri
+          </button>
+          <span className="text-sm font-semibold text-slate-700">
+            Pratinjau Template — {pratinjau.nama}
+          </span>
+          <div className="mx-auto flex rounded-full bg-slate-100 p-1 text-sm">
+            {(
+              [
+                ["hp", "HP"],
+                ["desktop", "Desktop"],
+              ] as [UkuranPratinjau, string][]
+            ).map(([nilai, label]) => (
+              <button
+                key={nilai}
+                onClick={() => setUkuranPratinjau(nilai)}
+                className={`rounded-full px-3 py-1 font-medium transition ${
+                  ukuranPratinjau === nilai
+                    ? "bg-[#6366F1] text-white"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={() => onPakai(pratinjau)}
+            className="rounded-full bg-[#6366F1] px-4 py-1.5 text-sm font-bold text-white transition hover:bg-indigo-500"
+          >
+            Pakai Template Ini
+          </button>
+        </header>
+        <main className="flex-1 overflow-y-auto p-6">
+          <div
+            className="mx-auto w-full bg-white shadow-md transition-[max-width] duration-300 [container-type:inline-size]"
+            style={{ maxWidth: LEBAR_PRATINJAU[ukuranPratinjau] }}
+            // HTML keluaran mesin render kita sendiri; teks pada
+            // template sudah di-escape di sisi Rust.
+            dangerouslySetInnerHTML={{
+              __html: htmlPratinjau || "<p>Memuat pratinjau…</p>",
+            }}
+          />
+          <p className="mt-4 text-center text-[11px] text-slate-500">
+            Ini tampilan utuh template sebelum dipakai. Tekan Esc
+            untuk kembali ke galeri.
+          </p>
+        </main>
+      </div>
+    );
+  }
   return (
     <main className="mx-auto max-w-6xl px-6 py-8">
       <h1 className="text-2xl font-extrabold text-slate-800">
@@ -2649,14 +2849,20 @@ function GaleriTemplate({
             key={template.id}
             className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"
           >
-            <MiniPratinjau
-              mesinSiap={mesinSiap}
-              dokumen={{
-                judul: template.nama,
+            <button
+              onClick={() => setPratinjau(template)}
+              title={`Lihat pratinjau besar template ${template.nama}`}
+              className="block w-full cursor-pointer text-left"
+            >
+              <MiniPratinjau
+                mesinSiap={mesinSiap}
+                dokumen={{
+                  judul: template.nama,
                 tema: temaDariId(template.temaId).tema,
-                blok: template.blok,
-              }}
-            />
+                  blok: template.blok,
+                }}
+              />
+            </button>
             <div className="border-t border-slate-100 p-4">
               <div className="flex items-start justify-between gap-2">
                 <h2 className="font-bold text-slate-800">
@@ -2674,12 +2880,21 @@ function GaleriTemplate({
               <p className="mt-1 text-xs text-slate-400">
                 Tema {temaDariId(template.temaId).nama}
               </p>
-              <button
-                onClick={() => onPakai(template)}
-                className="mt-3 w-full rounded-full bg-[#6366F1] px-4 py-2 text-sm font-bold text-white transition hover:bg-indigo-500"
-              >
-                Pakai Template
-              </button>
+              <div className="mt-3 flex gap-2">
+                <button
+                  onClick={() => setPratinjau(template)}
+                  title={`Lihat pratinjau besar template ${template.nama}`}
+                  className="flex-1 rounded-full border border-[#6366F1] px-4 py-2 text-sm font-bold text-[#6366F1] transition hover:bg-indigo-50"
+                >
+                  👁 Pratinjau
+                </button>
+                <button
+                  onClick={() => onPakai(template)}
+                  className="flex-1 rounded-full bg-[#6366F1] px-4 py-2 text-sm font-bold text-white transition hover:bg-indigo-500"
+                >
+                  Pakai Template
+                </button>
+              </div>
             </div>
           </article>
         ))}
