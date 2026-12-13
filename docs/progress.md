@@ -715,3 +715,23 @@ Verifikasi: `npm run build` berhasil (TypeScript strict bersih);
 `dist/` disajikan statis dengan index dan aset .wasm berstatus
 200. Rasa seret pada peramban sungguhan diverifikasi pada tahap
 rilis berikutnya.
+
+## Perbaikan uji kegunaan: alur mulai, panel kiri, pemandu kolom
+
+**13 Desember 2026.** Status: Selesai.
+
+- **Alur mulai proyek:** tombol Buat Website Baru membuka pilihan
+  nama website serta "Mulai dari Template" atau "Halaman Kosong",
+  menggantikan pembuatan proyek contoh secara langsung.
+- **Panel kiri:** diperlebar, satu area gulir untuk palet dan
+  susunan halaman, ikon aksi susunan lebih besar dengan label
+  aksesibilitas, dan petunjuk seret terlihat tanpa menggulir jauh.
+- **Pemandu kolom Baris:** kolom pada Baris terpilih diberi batas
+  putus-putus dan penanda kolom kosong pada kanvas editor;
+  pengaturan per kolom menjadi akordeon ringkas; penggeser lebar
+  disertai persentase dan keterangan akibatnya; blok anak Kartu
+  Produk dapat ditambahkan ke kolom.
+
+Verifikasi: `npm run build` berhasil (TypeScript strict bersih);
+`dist/` disajikan statis dengan index dan aset .wasm berstatus
+200.

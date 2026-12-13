@@ -731,18 +731,6 @@ const DAFTAR_TEMPLATE: Template[] = [
   },
 ];
 
-/** Susunan awal proyek kosong dari tombol "Buat Website Baru". */
-const BLOK_PROYEK_BARU: Blok[] = [
-  {
-    jenis: "hero",
-    nama: "Judul Halaman Kamu",
-    peran: "Subjudul singkat di sini",
-    tombol: "Mulai",
-    background: { jenis: "gradasi", dari: "#6366F1", ke: "#0284C7" },
-  },
-  { jenis: "teks", isi: "Tulis pembuka halamanmu di sini…" },
-  { jenis: "footer", teks: "© 2026 Nama Kamu — dibuat dengan RakitWeb" },
-];
 
 /** Satu proyek tersimpan di perangkat pengguna. */
 interface Proyek {
@@ -1044,6 +1032,9 @@ export default function App() {
   // Gulir kanvas ke blok yang baru ditambah/diduplikat.
   const gulirKeTerpilih = useRef(false);
   const [cariBlok, setCariBlok] = useState("");
+  // Alur mulai proyek baru: nama + pilihan template/halaman kosong.
+  const [modalMulai, setModalMulai] = useState(false);
+  const [namaBaru, setNamaBaru] = useState("");
   const [ukuran, setUkuran] = useState<UkuranPratinjau>("desktop");
   const [modePratinjau, setModePratinjau] = useState(false);
   const [mesinSiap, setMesinSiap] = useState(false);
@@ -1217,6 +1208,34 @@ export default function App() {
       return;
     }
     sasaran.style.boxShadow = "inset 0 0 0 2px #6366F1";
+    // Pemandu kolom Baris terpilih (lapisan editor saja): batas
+    // putus-putus per kolom dan penanda kolom kosong, agar struktur
+    // kolom terbaca dan kolom kosong tidak hilang dari pandangan.
+    for (const kolom of Array.from(
+      pratinjau.querySelectorAll<HTMLElement>(".rw-kolom"),
+    )) {
+      kolom.style.outline = "";
+      kolom.style.minHeight = "";
+      kolom.querySelector(".rw-penanda-kosong")?.remove();
+    }
+    if (daftarBlok[indeks].blok.jenis === "baris") {
+      for (const kolom of Array.from(
+        sasaran.querySelectorAll<HTMLElement>(".rw-kolom"),
+      )) {
+        kolom.style.outline = "1px dashed rgba(99,102,241,.65)";
+        kolom.style.outlineOffset = "-1px";
+        kolom.style.minHeight = "56px";
+        if (kolom.childElementCount === 0) {
+          const penanda = document.createElement("p");
+          penanda.className = "rw-penanda-kosong";
+          penanda.textContent =
+            "Kolom kosong — isi dari panel pengaturan di kanan";
+          penanda.style.cssText =
+            "margin:12px;font-size:13px;color:#6366F1;text-align:center";
+          kolom.appendChild(penanda);
+        }
+      }
+    }
     const kotak = sasaran.getBoundingClientRect();
     const kotakBungkus = bungkus.getBoundingClientRect();
     setLabelSorotan({
@@ -1749,18 +1768,95 @@ export default function App() {
     return (
       <div className="min-h-screen bg-slate-100">
         {modalKonfirmasi}
+        {modalMulai && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Buat website baru"
+            onClick={() => setModalMulai(false)}
+          >
+            <div
+              className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h2 className="text-lg font-bold text-slate-800">
+                Buat Website Baru
+              </h2>
+              <label className="mt-4 block">
+                <span className="mb-1 block text-sm font-medium text-slate-600">
+                  Nama website
+                </span>
+                <input
+                  autoFocus
+                  value={namaBaru}
+                  onChange={(e) => setNamaBaru(e.target.value)}
+                  placeholder="Mis. Toko Berkah, Portofolio Saya…"
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#6366F1] focus:ring-2 focus:ring-indigo-100"
+                />
+              </label>
+              <p className="mt-4 text-sm font-medium text-slate-600">
+                Mau mulai dari mana?
+              </p>
+              <div className="mt-2 grid grid-cols-2 gap-3">
+                <button
+                  onClick={() => {
+                    setModalMulai(false);
+                    setTampilan("galeri");
+                  }}
+                  className="rounded-2xl border-2 border-[#6366F1] bg-indigo-50 p-4 text-left transition hover:bg-indigo-100"
+                >
+                  <span className="text-2xl">🎨</span>
+                  <span className="mt-1 block font-bold text-slate-800">
+                    Mulai dari Template
+                  </span>
+                  <span className="mt-1 block text-xs leading-snug text-slate-500">
+                    Paling mudah: pilih desain siap pakai, lalu ganti
+                    isinya.
+                  </span>
+                </button>
+                <button
+                  onClick={() => {
+                    setModalMulai(false);
+                    buatProyek(
+                      namaBaru.trim() || "Website Baru",
+                      "indigo",
+                      [],
+                    );
+                    setNamaBaru("");
+                  }}
+                  className="rounded-2xl border border-slate-200 p-4 text-left transition hover:border-[#6366F1] hover:bg-indigo-50"
+                >
+                  <span className="text-2xl">📄</span>
+                  <span className="mt-1 block font-bold text-slate-800">
+                    Halaman Kosong
+                  </span>
+                  <span className="mt-1 block text-xs leading-snug text-slate-500">
+                    Susun sendiri dari blok, satu per satu.
+                  </span>
+                </button>
+              </div>
+              <button
+                onClick={() => setModalMulai(false)}
+                className="mt-4 w-full rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+              >
+                Batal
+              </button>
+            </div>
+          </div>
+        )}
         {bannerStatus}
         <KepalaNavigasi
           tampilan={tampilan === "galeri" ? "galeri" : "dashboard"}
           onPindah={setTampilan}
-          onBuatBaru={() =>
-            buatProyek("Website Baru", "indigo", BLOK_PROYEK_BARU)
-          }
+          onBuatBaru={() => setModalMulai(true)}
         />
         {tampilan === "galeri" ? (
           <GaleriTemplate
             mesinSiap={mesinSiap}
-            onPakai={(t) => buatProyek(t.nama, t.temaId, t.blok)}
+            onPakai={(t) =>
+              buatProyek(namaBaru.trim() || t.nama, t.temaId, t.blok)
+            }
           />
         ) : (
           <Dashboard
@@ -1770,9 +1866,7 @@ export default function App() {
             onHapus={hapusProyek}
             onCadangan={unduhCadangan}
             onImpor={imporCadangan}
-            onBuatBaru={() =>
-              buatProyek("Website Baru", "indigo", BLOK_PROYEK_BARU)
-            }
+            onBuatBaru={() => setModalMulai(true)}
             onKeGaleri={() => setTampilan("galeri")}
           />
         )}
@@ -1956,8 +2050,8 @@ export default function App() {
       {bannerStatus}
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* ── Panel kiri: daftar blok + susunan halaman ──────────── */}
-        <aside className="flex h-full min-h-0 w-60 shrink-0 flex-col border-r border-slate-200 bg-white">
-          <section className="max-h-[38%] shrink-0 overflow-y-auto border-b border-slate-100 p-3">
+        <aside className="flex h-full min-h-0 w-72 shrink-0 flex-col overflow-y-auto border-r border-slate-200 bg-white">
+          <section className="shrink-0 border-b border-slate-100 p-3">
             <h2 className="mb-2 text-xs font-bold tracking-wide text-slate-500 uppercase">
               Tambah Blok
             </h2>
@@ -2003,11 +2097,11 @@ export default function App() {
             </p>
           </section>
 
-          <section className="flex min-h-0 flex-1 flex-col p-3">
+          <section className="shrink-0 p-3">
             <h2 className="mb-2 shrink-0 text-xs font-bold tracking-wide text-slate-500 uppercase">
               Susunan Halaman
             </h2>
-            <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+            <div className="pr-1">
             <AreaSusunan kosong={daftarBlok.length === 0}>
               <SortableContext
                 items={daftarBlok.map((b) => idSusunan(b.id))}
@@ -2043,7 +2137,7 @@ export default function App() {
             </p>
           </section>
 
-          <div className="shrink-0 border-t border-slate-100 p-3 text-[11px] text-slate-400">
+          <div className="sticky bottom-0 mt-auto shrink-0 border-t border-slate-100 bg-white p-3 text-[11px] text-slate-400">
             <p>Tersimpan otomatis di browser ini, per proyek.</p>
             <button
               onClick={aturUlangContoh}
@@ -2596,7 +2690,8 @@ function ItemSusunan({
         onClick={() => onGeser(-1)}
         disabled={pertama}
         title="Naikkan blok"
-        className="rounded px-1 text-slate-400 hover:text-[#6366F1] disabled:opacity-30"
+        aria-label="Naikkan blok"
+        className="rounded px-1.5 py-1 text-base text-slate-400 hover:bg-indigo-50 hover:text-[#6366F1] disabled:opacity-30"
       >
         ↑
       </button>
@@ -2604,21 +2699,24 @@ function ItemSusunan({
         onClick={() => onGeser(1)}
         disabled={terakhir}
         title="Turunkan blok"
-        className="rounded px-1 text-slate-400 hover:text-[#6366F1] disabled:opacity-30"
+        aria-label="Turunkan blok"
+        className="rounded px-1.5 py-1 text-base text-slate-400 hover:bg-indigo-50 hover:text-[#6366F1] disabled:opacity-30"
       >
         ↓
       </button>
       <button
         onClick={onDuplikat}
         title="Duplikat blok ini"
-        className="rounded px-1 text-slate-400 hover:text-[#6366F1]"
+        aria-label="Duplikat blok ini"
+        className="rounded px-1.5 py-1 text-base text-slate-400 hover:bg-indigo-50 hover:text-[#6366F1]"
       >
         ⧉
       </button>
       <button
         onClick={onHapus}
         title="Hapus blok"
-        className="rounded px-1 text-slate-400 hover:text-red-600"
+        aria-label="Hapus blok"
+        className="rounded px-1.5 py-1 text-base text-slate-400 hover:bg-red-50 hover:text-red-600"
       >
         ✕
       </button>
@@ -3213,6 +3311,7 @@ const JENIS_ANAK: { jenis: Blok["jenis"]; label: string }[] = [
   { jenis: "gambar", label: "+ Gambar" },
   { jenis: "tombol", label: "+ Tombol" },
   { jenis: "proyek", label: "+ Kartu" },
+  { jenis: "produk", label: "+ Kartu Produk" },
 ];
 
 /**
@@ -3345,15 +3444,29 @@ function PengaturanBaris({
         </KolomIsian>
       )}
       {blok.kolom.map((kolom, i) => (
-        <div
+        <details
           key={i}
-          className="mb-4 rounded-xl border border-slate-200 p-3"
+          open={i === 0}
+          className="mb-3 rounded-xl border border-slate-200 p-3"
         >
-          <p className="mb-2 text-sm font-semibold text-slate-700">
+          <summary className="cursor-pointer text-sm font-semibold text-slate-700">
             Kolom {i + 1}
-          </p>
+            <span className="ml-2 text-xs font-normal text-slate-400">
+              {kolom.blok.length === 0
+                ? "kosong"
+                : `${kolom.blok.length} blok`}
+            </span>
+          </summary>
+          <div className="mt-3">
           <label className="mb-3 block text-xs text-slate-500">
-            Lebar relatif kolom ini
+            Lebar kolom ini: sekitar{" "}
+            {Math.round(
+              (kolom.lebar /
+                blok.kolom.reduce((total, k) => total + k.lebar, 0)) *
+                100,
+            )}
+            % dari baris. Geser ke kanan agar kolom ini lebih lebar
+            dibanding kolom lain.
             <input
               type="range"
               min={10}
@@ -3417,7 +3530,8 @@ function PengaturanBaris({
               </button>
             ))}
           </div>
-        </div>
+          </div>
+        </details>
       ))}
     </>
   );
