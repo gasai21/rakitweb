@@ -33,7 +33,11 @@ import type {
 } from "@rakitweb/shared";
 
 /**
- * RakitWeb — Tahap 4: dashboard multi-proyek, galeri template, tema.
+ * RakitWeb — Tahap 5: blok halaman kompleks (navbar, gambar, kartu
+ * produk, banner promo, footer multi-kolom, hero dua sisi), tema
+ * Organik Hijau, template Toko Organik, dan mode Pratinjau penuh.
+ *
+ * Tahap 4: dashboard multi-proyek, galeri template, tema.
  *
  * Tiga tampilan dalam satu aplikasi (tanpa router eksternal):
  * dashboard (grid proyek), galeri template, dan editor tiga panel.
@@ -57,9 +61,9 @@ import type {
  * CDN), dan parallax benar-benar bergerak di pratinjau (logika yang
  * sama dengan script tertanam di file ekspor).
  *
- * Jujur soal tahap ini: penyimpanan masih localStorage (pindah ke
- * IndexedDB menyusul), blok Gambar/Galeri belum ada di panel, edit
- * blok bersarang di kolom belum bisa.
+ * Status: penyimpanan masih localStorage (migrasi ke IndexedDB
+ * dijadwalkan pada tahap berikutnya); penyuntingan blok bersarang
+ * di kolom dijadwalkan pada tahap berikutnya.
  */
 
 /** Blok di editor membawa id lokal; id tidak ikut dikirim ke mesin. */
@@ -198,8 +202,50 @@ function blokBaru(jenis: Blok["jenis"]): Blok {
         judul: "Judul Kartu",
         deskripsi: "Deskripsi singkat kartu ini.",
       };
+    case "navbar":
+      return {
+        jenis: "navbar",
+        logo: "Logo Kamu",
+        menu: ["Beranda", "Produk", "Tentang", "Kontak"],
+      };
+    case "gambar":
+      return {
+        jenis: "gambar",
+        sumber:
+          "https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=1200&q=80",
+        keterangan: "Keterangan gambar",
+      };
+    case "produk":
+      return {
+        jenis: "produk",
+        gambar:
+          "https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?auto=format&fit=crop&w=800&q=80",
+        nama: "Nama Produk",
+        harga: "Rp50.000",
+      };
+    case "banner":
+      return {
+        jenis: "banner",
+        gambar:
+          "https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=1200&q=80",
+        judul: "Judul Promo",
+        teks: "Keterangan singkat promo ini.",
+        tombol: "Lihat Promo",
+        tautan: "#",
+      };
     case "footer":
       return { jenis: "footer", teks: "© 2026 Nama Kamu" };
+    case "footer-kolom":
+      return {
+        jenis: "footer-kolom",
+        kolom: [
+          { judul: "Tentang Kami", isi: ["Cerita singkat usaha kamu."] },
+          { judul: "Tautan Cepat", isi: ["Beranda", "Produk", "Kontak"] },
+          { judul: "Ikuti Kami", isi: ["Instagram", "WhatsApp"] },
+        ],
+        teksBawah: "© 2026 Nama Kamu — dibuat dengan RakitWeb",
+        background: { jenis: "warna", warna: "#1E4634" },
+      };
     default:
       return { jenis: "teks", isi: "Tulis teks di sini…" };
   }
@@ -248,6 +294,18 @@ const DAFTAR_TEMA: PilihanTema[] = [
       warnaTeks: "#292524",
       warnaAksen: "#EA580C",
       font: "Georgia",
+    },
+  },
+  {
+    id: "organik",
+    nama: "Organik Hijau",
+    tema: {
+      warnaUtama: "#2E6B34",
+      warnaLatar: "#F7FAF3",
+      warnaTeks: "#1F2D1F",
+      warnaAksen: "#8BC34A",
+      font: "Plus Jakarta Sans",
+      fontJudul: "Georgia",
     },
   },
   {
@@ -358,7 +416,7 @@ const DAFTAR_TEMPLATE: Template[] = [
       },
       {
         jenis: "teks",
-        isi: "Kami usaha lokal yang percaya kualitas dan kejujuran. Ceritakan sedikit tentang usaha kamu di sini.",
+        isi: "Kami usaha lokal yang percaya kualitas dan keterbukaan. Ceritakan sedikit tentang usaha kamu di sini.",
       },
       {
         jenis: "baris",
@@ -399,6 +457,96 @@ const DAFTAR_TEMPLATE: Template[] = [
       { jenis: "footer", teks: "© 2026 Nama Kamu — terima kasih sudah mampir" },
     ],
   },
+  {
+    id: "toko-organik",
+    nama: "Toko Organik",
+    deskripsi:
+      "Navbar, hero dua sisi, grid produk, banner promo, footer 3 kolom — setara landing page toko.",
+    temaId: "organik",
+    blok: [
+      {
+        jenis: "navbar",
+        logo: "🌿 OrganikKu",
+        menu: ["Beranda", "Produk", "Promo", "Tentang", "Kontak"],
+      },
+      {
+        jenis: "hero",
+        label: "100% Organik & Segar",
+        nama: "Sayur & Buah Organik Segar Setiap Hari",
+        peran:
+          "Dipanen dari petani lokal setiap pagi, tanpa pestisida kimia. Sehat untuk keluarga, adil untuk petani.",
+        tombol: "Belanja Sekarang",
+        gambar: "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=80",
+        background: { jenis: "warna", warna: "#E8F3E2" },
+      },
+      { jenis: "teks", isi: "Produk Kami", gaya: "judul" },
+      {
+        jenis: "teks",
+        isi: "Pilihan segar minggu ini — stok mengikuti hasil panen petani mitra kami.",
+      },
+      {
+        jenis: "baris",
+        kolom: [
+          { lebar: 1, blok: [{ jenis: "produk", gambar: "https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?auto=format&fit=crop&w=800&q=80", nama: "Alpukat Mentega", harga: "Rp45.000 / kg" }] },
+          { lebar: 1, blok: [{ jenis: "produk", gambar: "https://images.unsplash.com/photo-1464965911861-746a04b4bca6?auto=format&fit=crop&w=800&q=80", nama: "Stroberi Segar", harga: "Rp38.000 / pack" }] },
+          { lebar: 1, blok: [{ jenis: "produk", gambar: "https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=800&q=80", nama: "Madu Hutan Murni", harga: "Rp85.000 / botol" }] },
+          { lebar: 1, blok: [{ jenis: "produk", gambar: "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=80", nama: "Roti Gandum Utuh", harga: "Rp28.000 / pcs" }] },
+        ],
+      },
+      {
+        jenis: "baris",
+        kolom: [
+          {
+            lebar: 1,
+            blok: [
+              {
+                jenis: "banner",
+                gambar: "https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=1200&q=80",
+                judul: "Keranjang Sayur Mingguan",
+                teks: "Paket sayur segar untuk seminggu, diskon 20%.",
+                tombol: "Lihat Promo",
+                tautan: "#",
+              },
+            ],
+          },
+          {
+            lebar: 1,
+            blok: [
+              {
+                jenis: "banner",
+                gambar: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=1200&q=80",
+                judul: "Buah Beri & Salad Segar",
+                teks: "Baru dipanen, siap jadi sarapan sehatmu.",
+                tombol: "Pesan Sekarang",
+                tautan: "#",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        jenis: "footer-kolom",
+        kolom: [
+          {
+            judul: "Tentang Kami",
+            isi: [
+              "Toko organik lokal yang menghubungkan petani dan keluarga Indonesia sejak 2020.",
+            ],
+          },
+          {
+            judul: "Tautan Cepat",
+            isi: ["Beranda", "Produk", "Promo", "Tentang Kami"],
+          },
+          {
+            judul: "Ikuti Kami",
+            isi: ["Instagram", "WhatsApp", "halo@organikku.id"],
+          },
+        ],
+        teksBawah: "© 2026 OrganikKu — dibuat dengan RakitWeb",
+        background: { jenis: "warna", warna: "#1E4634" },
+      },
+    ],
+  },
 ];
 
 /** Susunan awal proyek kosong dari tombol "Buat Website Baru". */
@@ -424,12 +572,17 @@ interface Proyek {
 }
 
 const DAFTAR_BLOK: { jenis: Blok["jenis"]; label: string; ikon: string }[] = [
+  { jenis: "navbar", label: "Navbar", ikon: "☰" },
   { jenis: "hero", label: "Hero", ikon: "▭" },
   { jenis: "teks", label: "Teks", ikon: "¶" },
+  { jenis: "gambar", label: "Gambar", ikon: "▣" },
   { jenis: "tombol", label: "Tombol", ikon: "⬭" },
   { jenis: "baris", label: "Baris / Kolom", ikon: "▦" },
   { jenis: "proyek", label: "Kartu", ikon: "▤" },
+  { jenis: "produk", label: "Kartu Produk", ikon: "🛒" },
+  { jenis: "banner", label: "Banner Promo", ikon: "▥" },
   { jenis: "footer", label: "Footer", ikon: "▬" },
+  { jenis: "footer-kolom", label: "Footer Kolom", ikon: "▦" },
 ];
 
 function labelBlok(blok: Blok): string {
@@ -444,8 +597,18 @@ function labelBlok(blok: Blok): string {
       return `Baris ${blok.kolom.length} kolom`;
     case "proyek":
       return `Kartu — ${blok.judul}`;
+    case "navbar":
+      return `Navbar — ${blok.logo}`;
+    case "gambar":
+      return `Gambar — ${blok.keterangan ?? "tanpa keterangan"}`;
+    case "produk":
+      return `Produk — ${blok.nama}`;
+    case "banner":
+      return `Banner — ${blok.judul}`;
     case "footer":
       return "Footer";
+    case "footer-kolom":
+      return `Footer ${blok.kolom.length} kolom`;
     default:
       return blok.jenis;
   }
@@ -460,6 +623,9 @@ const SWATCH_WARNA: { nama: string; warna: string }[] = [
   { nama: "Abu terang", warna: "#F1F5F9" },
   { nama: "Slate gelap", warna: "#1E293B" },
   { nama: "Putih", warna: "#FFFFFF" },
+  { nama: "Hijau muda", warna: "#E8F3E2" },
+  { nama: "Hijau daun", warna: "#2E6B34" },
+  { nama: "Hijau tua", warna: "#1E4634" },
 ];
 
 const SWATCH_GRADASI: { nama: string; dari: string; ke: string }[] = [
@@ -559,6 +725,7 @@ export default function App() {
   const [idTerpilih, setIdTerpilih] = useState<number | null>(null);
   const [sedangDrag, setSedangDrag] = useState<string | null>(null);
   const [ukuran, setUkuran] = useState<UkuranPratinjau>("desktop");
+  const [modePratinjau, setModePratinjau] = useState(false);
   const [mesinSiap, setMesinSiap] = useState(false);
   const [versi, setVersi] = useState("");
   const [galat, setGalat] = useState("");
@@ -651,7 +818,7 @@ export default function App() {
       document.removeEventListener("scroll", mintaGambar, true);
       window.removeEventListener("resize", mintaGambar);
     };
-  }, [html]);
+  }, [html, modePratinjau, tampilan]);
 
   /** Ekspor satu file HTML mandiri dari mesin yang sama, lalu unduh. */
   function eksporHtml() {
@@ -671,6 +838,15 @@ export default function App() {
     tautan.click();
     URL.revokeObjectURL(url);
   }
+
+  useEffect(() => {
+    if (!modePratinjau) return;
+    const saatTombol = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setModePratinjau(false);
+    };
+    window.addEventListener("keydown", saatTombol);
+    return () => window.removeEventListener("keydown", saatTombol);
+  }, [modePratinjau]);
 
   const terpilih = daftarBlok.find((b) => b.id === idTerpilih) ?? null;
 
@@ -883,6 +1059,75 @@ export default function App() {
     );
   }
 
+  if (modePratinjau) {
+    return (
+      <div className="flex h-screen flex-col bg-slate-200">
+        <header className="flex items-center gap-4 border-b border-slate-200 bg-white px-4 py-2.5">
+          <button
+            onClick={() => setModePratinjau(false)}
+            className="rounded-full border border-slate-200 px-3 py-1 text-sm font-medium text-slate-600 transition hover:border-[#6366F1] hover:text-[#6366F1]"
+          >
+            ← Kembali ke Editor
+          </button>
+          <span className="text-sm font-semibold text-slate-700">
+            Pratinjau — {proyekAktif.nama}
+          </span>
+          <div className="mx-auto flex rounded-full bg-slate-100 p-1 text-sm">
+            {(
+              [
+                ["hp", "HP"],
+                ["tablet", "Tablet"],
+                ["desktop", "Desktop"],
+              ] as [UkuranPratinjau, string][]
+            ).map(([nilai, label]) => (
+              <button
+                key={nilai}
+                onClick={() => setUkuran(nilai)}
+                className={`rounded-full px-3 py-1 font-medium transition ${
+                  ukuran === nilai
+                    ? "bg-[#6366F1] text-white"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={eksporHtml}
+            disabled={!mesinSiap}
+            title="Unduh halaman ini sebagai satu file HTML mandiri"
+            className="rounded-full bg-[#F59E0B] px-4 py-1.5 text-sm font-bold text-slate-900 transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Ekspor HTML
+          </button>
+        </header>
+        <main className="min-h-0 flex-1 overflow-y-auto p-6">
+          {galat ? (
+            <p className="mx-auto max-w-xl rounded-xl bg-red-50 p-4 text-red-700">
+              Gagal memuat mesin Wasm: {galat}
+            </p>
+          ) : (
+            <div
+              ref={refPratinjau}
+              className="mx-auto bg-white shadow-md transition-[max-width] duration-300"
+              style={{ maxWidth: LEBAR_PRATINJAU[ukuran] }}
+              // HTML keluaran mesin render kita sendiri; teks pengguna
+              // sudah di-escape di sisi Rust (lihat crates/engine).
+              dangerouslySetInnerHTML={{
+                __html: html || "<p>Merender pratinjau…</p>",
+              }}
+            />
+          )}
+          <p className="mt-4 text-center text-[11px] text-slate-500">
+            Tampilan pengunjung — hasil render mesin yang sama dengan
+            file ekspor. Tekan Esc untuk kembali ke editor.
+          </p>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <DndContext
       sensors={sensors}
@@ -937,6 +1182,13 @@ export default function App() {
           ))}
         </div>
 
+        <button
+          onClick={() => setModePratinjau(true)}
+          title="Lihat halaman seperti pengunjung melihatnya, layar penuh"
+          className="rounded-full border border-[#6366F1] px-4 py-1.5 text-sm font-bold text-[#6366F1] transition hover:bg-indigo-50"
+        >
+          👁 Pratinjau
+        </button>
         <button
           onClick={eksporHtml}
           disabled={!mesinSiap}
@@ -1590,18 +1842,231 @@ function PanelPengaturan({
               onChange={(e) => onUbah({ ...blok, tombol: e.target.value })}
             />
           </KolomIsian>
+          <KolomIsian label="Label kecil di atas judul (opsional)">
+            <input
+              className={KELAS_ISIAN}
+              value={blok.label ?? ""}
+              onChange={(e) => onUbah({ ...blok, label: e.target.value })}
+            />
+          </KolomIsian>
+          <KolomIsian label="URL gambar kanan (isi = hero dua sisi)">
+            <input
+              className={KELAS_ISIAN}
+              value={blok.gambar ?? ""}
+              placeholder="https://…"
+              onChange={(e) => onUbah({ ...blok, gambar: e.target.value })}
+            />
+          </KolomIsian>
+        </>
+      )}
+
+      {blok.jenis === "navbar" && (
+        <>
+          <KolomIsian label="Logo (teks)">
+            <input
+              className={KELAS_ISIAN}
+              value={blok.logo}
+              onChange={(e) => onUbah({ ...blok, logo: e.target.value })}
+            />
+          </KolomIsian>
+          <KolomIsian label="Menu (satu per baris)">
+            <textarea
+              className={KELAS_ISIAN}
+              rows={5}
+              value={blok.menu.join("\n")}
+              onChange={(e) =>
+                onUbah({
+                  ...blok,
+                  menu: e.target.value
+                    .split("\n")
+                    .map((m) => m.trim())
+                    .filter(Boolean),
+                })
+              }
+            />
+          </KolomIsian>
+        </>
+      )}
+
+      {blok.jenis === "gambar" && (
+        <>
+          <KolomIsian label="URL gambar">
+            <input
+              className={KELAS_ISIAN}
+              value={blok.sumber}
+              placeholder="https://…"
+              onChange={(e) => onUbah({ ...blok, sumber: e.target.value })}
+            />
+          </KolomIsian>
+          <KolomIsian label="Keterangan / teks alternatif">
+            <input
+              className={KELAS_ISIAN}
+              value={blok.keterangan ?? ""}
+              onChange={(e) =>
+                onUbah({ ...blok, keterangan: e.target.value })
+              }
+            />
+          </KolomIsian>
+        </>
+      )}
+
+      {blok.jenis === "produk" && (
+        <>
+          <KolomIsian label="URL foto produk">
+            <input
+              className={KELAS_ISIAN}
+              value={blok.gambar ?? ""}
+              placeholder="https://…"
+              onChange={(e) => onUbah({ ...blok, gambar: e.target.value })}
+            />
+          </KolomIsian>
+          <KolomIsian label="Nama produk">
+            <input
+              className={KELAS_ISIAN}
+              value={blok.nama}
+              onChange={(e) => onUbah({ ...blok, nama: e.target.value })}
+            />
+          </KolomIsian>
+          <KolomIsian label="Harga">
+            <input
+              className={KELAS_ISIAN}
+              value={blok.harga}
+              onChange={(e) => onUbah({ ...blok, harga: e.target.value })}
+            />
+          </KolomIsian>
+          <KolomIsian label="Tautan (opsional)">
+            <input
+              className={KELAS_ISIAN}
+              value={blok.tautan ?? ""}
+              onChange={(e) => onUbah({ ...blok, tautan: e.target.value })}
+            />
+          </KolomIsian>
+        </>
+      )}
+
+      {blok.jenis === "banner" && (
+        <>
+          <KolomIsian label="URL gambar banner">
+            <input
+              className={KELAS_ISIAN}
+              value={blok.gambar ?? ""}
+              placeholder="https://…"
+              onChange={(e) => onUbah({ ...blok, gambar: e.target.value })}
+            />
+          </KolomIsian>
+          <KolomIsian label="Judul banner">
+            <input
+              className={KELAS_ISIAN}
+              value={blok.judul}
+              onChange={(e) => onUbah({ ...blok, judul: e.target.value })}
+            />
+          </KolomIsian>
+          <KolomIsian label="Teks banner">
+            <textarea
+              className={KELAS_ISIAN}
+              rows={2}
+              value={blok.teks ?? ""}
+              onChange={(e) => onUbah({ ...blok, teks: e.target.value })}
+            />
+          </KolomIsian>
+          <KolomIsian label="Teks tombol">
+            <input
+              className={KELAS_ISIAN}
+              value={blok.tombol ?? ""}
+              onChange={(e) => onUbah({ ...blok, tombol: e.target.value })}
+            />
+          </KolomIsian>
+          <KolomIsian label="Tautan tombol">
+            <input
+              className={KELAS_ISIAN}
+              value={blok.tautan ?? ""}
+              onChange={(e) => onUbah({ ...blok, tautan: e.target.value })}
+            />
+          </KolomIsian>
+        </>
+      )}
+
+      {blok.jenis === "footer-kolom" && (
+        <>
+          {blok.kolom.map((kolom, i) => (
+            <div key={i} className="mb-4 rounded-xl border border-slate-100 p-3">
+              <KolomIsian label={`Judul kolom ${i + 1}`}>
+                <input
+                  className={KELAS_ISIAN}
+                  value={kolom.judul}
+                  onChange={(e) =>
+                    onUbah({
+                      ...blok,
+                      kolom: blok.kolom.map((k, j) =>
+                        j === i ? { ...k, judul: e.target.value } : k,
+                      ),
+                    })
+                  }
+                />
+              </KolomIsian>
+              <KolomIsian label="Isi kolom (satu per baris)">
+                <textarea
+                  className={KELAS_ISIAN}
+                  rows={4}
+                  value={kolom.isi.join("\n")}
+                  onChange={(e) =>
+                    onUbah({
+                      ...blok,
+                      kolom: blok.kolom.map((k, j) =>
+                        j === i
+                          ? {
+                              ...k,
+                              isi: e.target.value
+                                .split("\n")
+                                .map((m) => m.trim())
+                                .filter(Boolean),
+                            }
+                          : k,
+                      ),
+                    })
+                  }
+                />
+              </KolomIsian>
+            </div>
+          ))}
+          <KolomIsian label="Teks bawah (hak cipta)">
+            <input
+              className={KELAS_ISIAN}
+              value={blok.teksBawah ?? ""}
+              onChange={(e) =>
+                onUbah({ ...blok, teksBawah: e.target.value })
+              }
+            />
+          </KolomIsian>
         </>
       )}
 
       {blok.jenis === "teks" && (
-        <KolomIsian label="Isi teks">
-          <textarea
-            className={KELAS_ISIAN}
-            rows={5}
-            value={blok.isi}
-            onChange={(e) => onUbah({ ...blok, isi: e.target.value })}
-          />
-        </KolomIsian>
+        <>
+          <KolomIsian label="Gaya teks">
+            <select
+              className={KELAS_ISIAN}
+              value={blok.gaya ?? "biasa"}
+              onChange={(e) =>
+                onUbah({
+                  ...blok,
+                  gaya: e.target.value as "biasa" | "judul",
+                })
+              }
+            >
+              <option value="biasa">Paragraf biasa</option>
+              <option value="judul">Judul bagian (besar, di tengah)</option>
+            </select>
+          </KolomIsian>
+          <KolomIsian label="Isi teks">
+            <textarea
+              className={KELAS_ISIAN}
+              rows={5}
+              value={blok.isi}
+              onChange={(e) => onUbah({ ...blok, isi: e.target.value })}
+            />
+          </KolomIsian>
+        </>
       )}
 
       {blok.jenis === "tombol" && (
@@ -1807,7 +2272,7 @@ function PengaturanBaris({
     onUbah({
       ...blok,
       kolom: blok.kolom.map((k, i) =>
-        i === indeks ? { ...k, blok: [{ jenis: "teks", isi }] } : k,
+        i === indeks ? { ...k, blok: [{ jenis: "teks" as const, isi }] } : k,
       ),
     });
   }

@@ -3,9 +3,11 @@
 Website builder drag-and-drop yang berjalan sepenuhnya di browser pengguna,
 ditenagai **WebAssembly** (mesin render ditulis dalam Rust).
 
-Susun halaman dari blok siap pakai — hero, teks, gambar, tombol, kartu
-proyek, baris/kolom, footer — atur isi dan warnanya, lihat pratinjau
-langsung, lalu mengekspornya menjadi **satu file HTML** yang ringan dan dapat
+Susun halaman dari blok siap pakai — navbar, hero dua sisi, teks,
+gambar, tombol, kartu proyek, kartu produk, banner promo, baris/kolom,
+footer multi-kolom — atur isi dan warnanya, lihat pratinjau langsung
+atau mode Pratinjau layar penuh, lalu mengekspornya menjadi **satu
+file HTML** yang ringan dan dapat
 dibuka di mana saja. Seluruh proses penyuntingan berjalan di browser pengguna:
 tanpa server, tanpa akun, dan dapat digunakan secara offline setelah
 akses pertama. Proyek tersimpan otomatis di browser, dan hasil ekspor
@@ -16,11 +18,13 @@ terunduh ke perangkat pengguna.
 
 ## Status
 
-**Status: Tahap 4 selesai — MVP lengkap.** Dashboard multi-proyek, galeri template,
-editor drag-and-drop tiga panel, tema siap pakai, autosave di browser,
-ekspor HTML satu file, dan efek parallax telah berfungsi,
-pratinjau dan ekspor dirender mesin Rust/Wasm yang sama. Catatan
-progres ada di [`docs/progress.md`](docs/progress.md).
+**Status: Tahap 5 selesai.** Dashboard multi-proyek, galeri template
+(termasuk Toko Organik), editor drag-and-drop tiga panel, blok
+halaman kompleks, tema siap pakai (termasuk Organik Hijau), mode
+Pratinjau layar penuh, autosave di browser, ekspor HTML satu file,
+dan efek parallax telah berfungsi; pratinjau dan ekspor dirender
+mesin Rust/Wasm yang sama. Demo: https://rakitweb.pages.dev.
+Catatan progres ada di [`docs/progress.md`](docs/progress.md).
 
 ## Cara menjalankan
 

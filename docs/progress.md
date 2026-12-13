@@ -254,14 +254,17 @@ tersedia pada lingkungan ini):
   dashboard, galeri, dan editor di browser, serta `docker compose up`
   / `docker build` pada lingkungan dengan Docker.
 
-Tahap berikutnya: edit blok bersarang di kolom, blok Gambar/Galeri,
-pindah penyimpanan ke IndexedDB, lalu Tahap 5 publish demo.
-Publish langsung dari aplikasi dan login/cloud di luar MVP.
+Tahap berikutnya: penyuntingan blok bersarang di kolom dan migrasi
+penyimpanan ke IndexedDB. Publish langsung dari aplikasi dan
+login/cloud di luar MVP. *(Status: blok kompleks, template Toko
+Organik, dan mode Pratinjau penuh selesai pada Tahap 5, 13 Desember
+2026; rincian tercantum pada bagian berikutnya.)*
 
 ## Persiapan deploy — Cloudflare Pages lewat GitHub Actions
 
-**13 Desember 2026.** Status: persiapan deploy selesai; deploy pertama dijadwalkan setelah
-konfigurasi Cloudflare dan GitHub selesai.
+**13 Desember 2026.** Status: Selesai. Demo terpublikasi di
+https://rakitweb.pages.dev; setiap push ke `main` memicu build dan
+deploy otomatis melalui GitHub Actions.
 
 - `.github/workflows/deploy.yml`: setiap push ke `main` (atau
   dijalankan manual), GitHub Actions membangun RakitWeb — Rust 1.85 +
@@ -277,18 +280,74 @@ konfigurasi Cloudflare dan GitHub selesai.
 - `wrangler.toml` minimal di root (nama proyek dan folder output).
 - README diperbarui: status Tahap 4 dan bagian Deploy.
 
-Verifikasi: YAML workflow valid dan `npm run build` di `apps/web`
-selesai tanpa kesalahan. Verifikasi lanjutan
-terjadwal setelah konfigurasi selesai: menjalankan workflow di
-GitHub Actions dan deploy pertama, setelah proyek Pages `rakitweb`
-dibuat di Cloudflare dan kedua secrets dipasang di GitHub.
+Verifikasi: YAML workflow valid, `npm run build` di `apps/web`
+selesai tanpa kesalahan, dan deploy pertama terverifikasi berjalan
+hingga demo dapat diakses di https://rakitweb.pages.dev.
 
-Catatan status: file `.github/workflows/deploy.yml` belum ter-push
-karena integrasi GitHub yang digunakan agent tidak memiliki izin
-`workflows` (respons 403 saat push). File tersebut tersedia pada
-salinan lokal dan perlu ditambahkan secara manual melalui GitHub
-(Add file, kemudian buat `.github/workflows/deploy.yml`) atau
-melalui push dari mesin pemilik proyek.
+## Tahap 5 — Blok halaman kompleks, tema Organik Hijau, template Toko Organik, pratinjau penuh
+
+**13 Desember 2026.** Status: Selesai. RakitWeb mendukung susunan
+halaman kompleks setara landing page toko, berdasarkan referensi
+visual halaman toko organik yang ditetapkan pemilik proyek:
+
+- **Blok baru** (`packages/shared`, mesin Rust, dan editor dalam
+  perubahan yang sama): Navbar (logo teks + menu), Gambar (URL +
+  teks alternatif, sudut membulat), Kartu Produk (foto, nama,
+  harga), Banner Promo (gambar latar, judul, teks, tombol), Footer
+  multi-kolom (judul + isi per kolom, teks hak cipta), Hero dua
+  sisi (label kecil, judul, teks, tombol di kiri; foto besar di
+  kanan), serta gaya Judul Bagian pada blok Teks. Seluruh blok baru
+  tersedia di panel kiri, dapat diseret (drag-and-drop), disunting
+  di panel pengaturan, dan tersimpan otomatis per proyek.
+- **Keamanan render:** URL gambar dibatasi pada http(s) tanpa
+  karakter pemutus; URL tidak valid diganti bidang gradasi berlabel
+  teks alternatif. Teks pengguna selalu di-escape. Warna teks hero
+  menyesuaikan kecerahan latar (latar hijau muda memakai teks gelap).
+- **Tema Organik Hijau:** hijau daun `#2E6B34`, latar hijau sangat
+  muda, aksen hijau segar, font isi Plus Jakarta Sans dan font
+  display serif Georgia untuk judul (`fontJudul` pada JSON dokumen,
+  diterapkan mesin pada pratinjau dan ekspor).
+- **Template Toko Organik:** navbar, hero dua sisi berlatar hijau
+  muda, judul bagian "Produk Kami", grid empat kartu produk, dua
+  banner promo berdampingan, dan footer hijau tua tiga kolom
+  (Tentang Kami, Tautan Cepat, Ikuti Kami). Aset gambar disesuaikan
+  dengan referensi: foto hero sayuran segar di pasar, foto per
+  produk (alpukat, stroberi, madu, roti gandum), dan gambar banner
+  (keranjang hasil panen sayur dan salad buah beri). Aset memakai
+  URL publik Unsplash (`images.unsplash.com`) yang terverifikasi
+  merespons 200 pada 13 Desember 2026; pengguna dapat mengganti URL
+  setiap gambar dari panel pengaturan.
+- **Mode Pratinjau penuh:** tombol "Pratinjau" di toolbar editor
+  membuka tampilan layar penuh sebagaimana pengunjung melihat
+  halaman, tanpa panel editor, dengan pilihan ukuran HP, Tablet,
+  dan Desktop, tombol kembali ke editor (atau tombol Esc), dan
+  tombol Ekspor HTML. Pratinjau dirender mesin yang sama dengan
+  ekspor.
+
+Verifikasi (13 Desember 2026, lingkungan pengembangan yang sama —
+Docker tidak tersedia pada lingkungan ini):
+
+- `cargo test`: **11/11 lulus** (9 pengujian sebelumnya, susunan
+  blok toko organik lengkap, serta URL gambar tidak aman yang
+  ditolak).
+- `wasm-pack build --target web --release`: **berhasil**, modul
+  367 KB (gzip ±87 KB).
+- Mesin dijalankan di Node dengan dokumen template Toko Organik:
+  navbar, foto hero, label, judul bagian, empat produk, dua banner,
+  footer tiga kolom, dan tema Organik Hijau tercantum pada hasil
+  render; file ekspor memuat hasil render yang identik (8.803 byte).
+  Seluruh pemeriksaan lulus.
+- `npm run build`: **berhasil** (TypeScript strict bersih; bundle
+  JS 318,81 KB, gzip 98,92 KB). `dist/` disajikan statis: index
+  **200**, aset .wasm **200** (366.780 byte).
+- Verifikasi lanjutan terjadwal pada tahap rilis: pengujian visual
+  editor, mode Pratinjau, dan kemiripan template di browser, serta
+  `docker compose up` / `docker build` pada lingkungan dengan
+  Docker.
+
+Tahap berikutnya: penyuntingan blok bersarang di kolom, migrasi
+penyimpanan ke IndexedDB, dan galeri gambar. Publish langsung dari
+aplikasi dan login/cloud di luar MVP.
 
 ## Ringkasan status tahapan
 
@@ -300,11 +359,11 @@ melalui push dari mesin pemilik proyek.
   bersarang di kolom,
   blok Gambar/Galeri, dan migrasi ke IndexedDB dijadwalkan pada
   tahap berikutnya.)
-- **Tahap 5** — publish demo ke Cloudflare Pages dan dokumentasi.
-  Status: Dalam antrean.
-  *(Status per 13 Desember 2026: persiapan workflow GitHub Actions dan
-  wrangler.toml selesai; deploy pertama dijadwalkan setelah proyek
-  Pages dan secrets dikonfigurasi.)*
+- **Tahap 5** — blok halaman kompleks (navbar, gambar, kartu
+  produk, banner promo, footer multi-kolom, hero dua sisi), tema
+  Organik Hijau, template Toko Organik, dan mode Pratinjau penuh.
+  Status: Selesai. Demo terpublikasi di https://rakitweb.pages.dev
+  dan ter-deploy otomatis pada setiap push ke `main`.
 
 ## Dokumentasi — Standardisasi bahasa profesional
 

@@ -38,8 +38,12 @@ yang dibuat menggunakan RakitWeb itu sendiri.
 2. **Editor tiga panel** — panel blok di kiri, kanvas di tengah,
    panel pengaturan di kanan (isi teks, warna, ukuran huruf, jarak).
    Drag-and-drop untuk menambah, menghapus, dan mengurutkan blok.
-3. **Blok dasar** — Hero (nama + foto + tombol), Teks, Gambar,
-   Tombol, Kartu Proyek, Skill, Kontak, Footer.
+3. **Blok dasar dan blok halaman kompleks** — Hero (termasuk varian
+   dua sisi: teks dan foto), Navbar (logo + menu), Teks (termasuk
+   gaya Judul Bagian), Gambar, Tombol, Kartu Proyek, Kartu Produk
+   (foto, nama, harga), Banner Promo, Skill, Kontak, Footer, dan
+   Footer multi-kolom. Susunan blok tersebut mendukung halaman
+   kompleks setara landing page toko.
 4. **Baris & kolom (row/col)** — blok Baris berisi 2, 3, atau 4
    kolom; setiap kolom dapat diisi blok lain; lebar kolom dapat diatur
    (misalnya 60:40). Pada layar ponsel, kolom ditampilkan bertumpuk
@@ -59,10 +63,17 @@ yang dibuat menggunakan RakitWeb itu sendiri.
 7. **Template "Portofolio Developer"** — halaman siap pakai berisi Hero, Proyek, Skill, Kontak, dan Footer,
    yang isinya dapat disesuaikan oleh pengguna. Ditambah
    galeri template lain (Landing Page Produk, Profil Bisnis, Blog
-   Pribadi).
-8. **Pratinjau langsung** — diperbarui secara langsung; tampilan dapat dialihkan antara ponsel,
-   tablet, dan desktop.
-9. **Tema siap pakai** — palet warna dan pasangan font yang dapat diterapkan dalam satu klik.
+   Pribadi, dan Toko Organik — navbar, hero dua sisi, grid produk,
+   banner promo, dan footer tiga kolom).
+8. **Pratinjau langsung dan mode Pratinjau penuh** — pratinjau
+   diperbarui secara langsung di kanvas editor; mode Pratinjau
+   menampilkan halaman layar penuh sebagaimana pengunjung
+   melihatnya, tanpa panel editor. Keduanya dapat dialihkan antara
+   ponsel, tablet, dan desktop, dan dirender mesin yang sama dengan
+   ekspor.
+9. **Tema siap pakai** — palet warna dan pasangan font (isi dan
+   display judul) yang dapat diterapkan dalam satu klik, termasuk
+   tema Organik Hijau berfont display serif.
 10. **Ekspor HTML** — satu file HTML mandiri dengan CSS tertanam, dihasilkan oleh mesin
     WebAssembly, identik dengan pratinjau, dan dapat dibuka secara
     offline.
@@ -104,6 +115,9 @@ yang dibuat menggunakan RakitWeb itu sendiri.
 - **Tahap 2** — tema, simpan otomatis, dashboard proyek.
 - **Tahap 3** — ekspor HTML + template Portofolio Developer + poles
   (termasuk parallax).
-- **Tahap 4** — publish demo (Cloudflare Pages) + dokumentasi.
+- **Tahap 4** — dashboard multi-proyek, galeri template, tema;
+  demo terpublikasi di Cloudflare Pages.
+- **Tahap 5** — blok halaman kompleks, tema Organik Hijau, template
+  Toko Organik, mode Pratinjau penuh.
 
 Detail status setiap tahap dicatat di `progress.md`.

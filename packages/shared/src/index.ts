@@ -20,6 +20,8 @@
 export interface Tema {
   warnaUtama: string;
   font: string;
+  /** Font display untuk judul (mis. serif); kosong = ikut font isi. */
+  fontJudul?: string;
   warnaLatar?: string;
   warnaTeks?: string;
   warnaAksen?: string;
@@ -58,11 +60,24 @@ export interface BlokHero extends BlokDasar {
   nama: string;
   peran?: string;
   tombol?: string;
+  /** Label kecil di atas judul (mis. "100% Organik"). */
+  label?: string;
+  /** URL gambar kanan; terisi = varian dua sisi (teks kiri, foto kanan). */
+  gambar?: string;
+}
+
+/** Bilah navigasi atas: logo teks + daftar menu. */
+export interface BlokNavbar extends BlokDasar {
+  jenis: "navbar";
+  logo: string;
+  menu: string[];
 }
 
 export interface BlokTeks extends BlokDasar {
   jenis: "teks";
   isi: string;
+  /** "judul" = judul bagian besar di tengah (font display tema). */
+  gaya?: "biasa" | "judul";
 }
 
 export interface BlokGambar extends BlokDasar {
@@ -101,6 +116,38 @@ export interface BlokFooter extends BlokDasar {
   teks: string;
 }
 
+/** Kartu produk: foto, nama, harga (untuk grid toko). */
+export interface BlokProduk extends BlokDasar {
+  jenis: "produk";
+  gambar?: string;
+  nama: string;
+  harga: string;
+  tautan?: string;
+}
+
+/** Banner promo: gambar latar + judul + teks + tombol. */
+export interface BlokBanner extends BlokDasar {
+  jenis: "banner";
+  gambar?: string;
+  judul: string;
+  teks?: string;
+  tombol?: string;
+  tautan?: string;
+}
+
+/** Satu kolom footer: judul + baris isi/tautan. */
+export interface KolomFooter {
+  judul: string;
+  isi: string[];
+}
+
+/** Footer multi-kolom (mis. Tentang, Tautan, Ikuti Kami). */
+export interface BlokFooterKolom extends BlokDasar {
+  jenis: "footer-kolom";
+  kolom: KolomFooter[];
+  teksBawah?: string;
+}
+
 /** Satu kolom di dalam baris; lebar relatif (mis. 60 untuk 60:40). */
 export interface Kolom {
   lebar: number;
@@ -116,13 +163,17 @@ export interface BlokBaris extends BlokDasar {
 /** Semua jenis blok yang dikenal RakitWeb. */
 export type Blok =
   | BlokHero
+  | BlokNavbar
   | BlokTeks
   | BlokGambar
   | BlokTombol
   | BlokProyek
+  | BlokProduk
+  | BlokBanner
   | BlokSkill
   | BlokKontak
   | BlokFooter
+  | BlokFooterKolom
   | BlokBaris;
 
 /** Jenis blok sebagai string, untuk panel blok di editor. */

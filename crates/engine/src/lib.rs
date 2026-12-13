@@ -14,6 +14,11 @@
 //! render, dan warna latar/teks/font yang sama masuk CSS file
 //! ekspor — pratinjau dan ekspor tetap konsisten.
 //!
+//! Tahap 5: blok navbar, gambar, kartu produk, banner promo, footer
+//! multi-kolom, hero dua sisi bergambar, judul bagian, dan font
+//! display tema (`fontJudul`) untuk halaman kompleks setara landing
+//! page toko. URL gambar dibatasi http(s); teks selalu di-escape.
+//!
 //! Tahap 3: [`ekspor`] membungkus hasil [`render`] yang sama persis
 //! menjadi satu file HTML mandiri (CSS + script parallax tertanam,
 //! tanpa CDN), jadi yang diunduh pengguna = yang dia lihat di
@@ -167,10 +172,15 @@ fn ada_parallax_aktif(blok: &[Blok]) -> bool {
     blok.iter().any(|b| {
         let (parallax, kolom) = match b {
             Blok::Hero { parallax, .. }
+            | Blok::Navbar { parallax, .. }
             | Blok::Teks { parallax, .. }
+            | Blok::Gambar { parallax, .. }
             | Blok::Tombol { parallax, .. }
             | Blok::Proyek { parallax, .. }
-            | Blok::Footer { parallax, .. } => (parallax, None),
+            | Blok::Produk { parallax, .. }
+            | Blok::Banner { parallax, .. }
+            | Blok::Footer { parallax, .. }
+            | Blok::FooterKolom { parallax, .. } => (parallax, None),
             Blok::Baris {
                 parallax, kolom, ..
             } => (parallax, Some(kolom)),
@@ -204,6 +214,8 @@ struct Tema {
     warna_teks: Option<String>,
     #[serde(rename = "warnaAksen", default)]
     warna_aksen: Option<String>,
+    #[serde(rename = "fontJudul", default)]
+    font_judul: Option<String>,
 }
 
 /// Tema yang sudah divalidasi/diberi bawaan, siap dipakai render.
@@ -213,6 +225,7 @@ struct TemaTerap {
     teks: String,
     aksen: String,
     font: String,
+    font_judul: String,
 }
 
 fn tema_terap(tema: &Tema) -> TemaTerap {
@@ -234,6 +247,12 @@ fn tema_terap(tema: &Tema) -> TemaTerap {
             .map(warna_aman_atau)
             .unwrap_or_else(|| "#F59E0B".to_string()),
         font: font_aman(&tema.font),
+        font_judul: tema
+            .font_judul
+            .as_deref()
+            .map(font_aman)
+            .filter(|f| f != "system-ui")
+            .unwrap_or_else(|| font_aman(&tema.font)),
     }
 }
 
@@ -291,11 +310,26 @@ enum Blok {
         nama: String,
         peran: Option<String>,
         tombol: Option<String>,
+        label: Option<String>,
+        gambar: Option<String>,
+        background: Option<Background>,
+        parallax: Option<Parallax>,
+    },
+    Navbar {
+        logo: String,
+        menu: Vec<String>,
         background: Option<Background>,
         parallax: Option<Parallax>,
     },
     Teks {
         isi: String,
+        gaya: Option<String>,
+        background: Option<Background>,
+        parallax: Option<Parallax>,
+    },
+    Gambar {
+        sumber: String,
+        keterangan: Option<String>,
         background: Option<Background>,
         parallax: Option<Parallax>,
     },
@@ -313,8 +347,33 @@ enum Blok {
         background: Option<Background>,
         parallax: Option<Parallax>,
     },
+    Produk {
+        gambar: Option<String>,
+        nama: String,
+        harga: String,
+        tautan: Option<String>,
+        background: Option<Background>,
+        parallax: Option<Parallax>,
+    },
+    Banner {
+        gambar: Option<String>,
+        judul: String,
+        teks: Option<String>,
+        tombol: Option<String>,
+        tautan: Option<String>,
+        background: Option<Background>,
+        parallax: Option<Parallax>,
+    },
     Footer {
         teks: String,
+        background: Option<Background>,
+        parallax: Option<Parallax>,
+    },
+    #[serde(rename = "footer-kolom")]
+    FooterKolom {
+        kolom: Vec<KolomFooter>,
+        #[serde(rename = "teksBawah")]
+        teks_bawah: Option<String>,
         background: Option<Background>,
         parallax: Option<Parallax>,
     },
@@ -335,6 +394,12 @@ struct Kolom {
     blok: Vec<Blok>,
 }
 
+#[derive(Deserialize)]
+struct KolomFooter {
+    judul: String,
+    isi: Vec<String>,
+}
+
 fn render_dokumen(json: &str) -> Result<String, String> {
     let dokumen: Dokumen =
         serde_json::from_str(json).map_err(|e| e.to_string())?;
@@ -342,7 +407,7 @@ fn render_dokumen(json: &str) -> Result<String, String> {
     let mut html = String::new();
     // Variabel CSS tema: satu sumber warna untuk pratinjau & ekspor.
     html.push_str(&format!(
-        "<section style=\"--rakitweb-utama:{utama};--rakitweb-latar:{latar};         --rakitweb-teks:{teks};--rakitweb-aksen:{aksen};         font-family:'{font}',sans-serif;background:{latar};color:{teks};         border-radius:16px;padding:4px 16px\">",
+        "<section style=\"--rakitweb-utama:{utama};--rakitweb-latar:{latar};--rakitweb-teks:{teks};--rakitweb-aksen:{aksen};font-family:'{font}',sans-serif;background:{latar};color:{teks};border-radius:16px;padding:4px 16px;overflow:hidden\">",
         utama = tema.utama,
         latar = tema.latar,
         teks = tema.teks,
@@ -407,6 +472,50 @@ fn atribut_parallax(parallax: &Option<Parallax>) -> String {
     }
 }
 
+/// Font display judul tema sebagai deklarasi CSS siap pakai.
+fn gaya_font_judul(tema: &TemaTerap) -> String {
+    format!("font-family:'{}',Georgia,serif;", tema.font_judul)
+}
+
+/// Warna hex tergolong terang? Untuk memilih warna teks di atas
+/// background blok (hero latar hijau muda butuh teks gelap).
+fn warna_terang(warna: &str) -> bool {
+    let hex = warna.trim_start_matches('#');
+    if hex.len() != 6 {
+        return false;
+    }
+    let nilai = |i: usize| u8::from_str_radix(&hex[i..i + 2], 16).unwrap_or(0);
+    let (r, g, b) = (nilai(0) as f32, nilai(2) as f32, nilai(4) as f32);
+    (0.299 * r + 0.587 * g + 0.114 * b) > 170.0
+}
+
+/// Background blok tergolong terang (warna/gradasi awal terang).
+fn background_terang(background: &Option<Background>) -> bool {
+    match background {
+        Some(Background::Warna { warna }) => warna_terang(warna),
+        Some(Background::Gradasi { dari, .. }) => warna_terang(dari),
+        _ => false,
+    }
+}
+
+/// Elemen gambar aman: URL hanya http(s); URL tidak valid diganti
+/// bidang gradasi berlabel teks alternatif, halaman tetap utuh.
+fn elemen_gambar(sumber: &str, alt: &str, gaya: &str) -> String {
+    if url_gambar_aman(sumber) {
+        format!(
+            "<img src=\"{}\" alt=\"{}\" loading=\"lazy\" style=\"{gaya}\">",
+            escape(sumber),
+            escape(alt)
+        )
+    } else {
+        format!(
+            "<div role=\"img\" aria-label=\"{}\" style=\"{gaya}background:linear-gradient(135deg,#DCE8D4,#A9C79B);display:flex;align-items:center;justify-content:center;color:#2E6B34;font-weight:600;padding:16px;box-sizing:border-box\">{}</div>",
+            escape(alt),
+            escape(alt)
+        )
+    }
+}
+
 fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String) {
     let warna = &tema.utama;
     match blok {
@@ -414,6 +523,8 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String) {
             nama,
             peran,
             tombol,
+            label,
+            gambar,
             background,
             parallax,
         } => {
@@ -423,47 +534,108 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String) {
             } else {
                 bg
             };
-            html.push_str(&format!(
-                "<header{} style=\"{bg}color:#fff;padding:48px 24px;text-align:center;border-radius:16px;margin:16px 0\">",
-                atribut_parallax(parallax)
-            ));
-            html.push_str(&format!(
-                "<h1 style=\"margin:0;font-size:36px\">{}</h1>",
-                escape(nama)
-            ));
-            if let Some(peran) = peran {
-                html.push_str(&format!(
-                    "<p style=\"margin:8px 0 0;opacity:.9\">{}</p>",
-                    escape(peran)
-                ));
-            }
-            if let Some(tombol) = tombol {
-                if !tombol.is_empty() {
+            let terang = background_terang(background)
+                || (background.is_none() && warna_terang(warna));
+            let warna_teks = if terang { tema.teks.as_str() } else { "#fff" };
+            let font_judul = gaya_font_judul(tema);
+            let label_html = match label {
+                Some(l) if !l.is_empty() => format!(
+                    "<p style=\"margin:0 0 12px;font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:{warna}\">{}</p>",
+                    escape(l)
+                ),
+                _ => String::new(),
+            };
+            let peran_html = match peran {
+                Some(p) if !p.is_empty() => format!(
+                    "<p style=\"margin:14px 0 0;line-height:1.7;opacity:.88;max-width:520px\">{}</p>",
+                    escape(p)
+                ),
+                _ => String::new(),
+            };
+            let tombol_html = match tombol {
+                Some(t) if !t.is_empty() => {
+                    let (bg_tombol, teks_tombol) = if terang {
+                        (warna.as_str(), "#fff")
+                    } else {
+                        (tema.aksen.as_str(), "#111827")
+                    };
+                    format!(
+                        "<p style=\"margin:24px 0 0\"><span style=\"background:{bg_tombol};color:{teks_tombol};padding:12px 26px;border-radius:999px;font-weight:700;display:inline-block\">{}</span></p>",
+                        escape(t)
+                    )
+                }
+                _ => String::new(),
+            };
+            match gambar {
+                // Varian dua sisi: teks kiri, foto kanan (landing page).
+                Some(g) if !g.is_empty() => {
                     html.push_str(&format!(
-                        "<p style=\"margin:20px 0 0\"><span style=\"background:{};color:#111827;padding:10px 20px;border-radius:999px;font-weight:600\">{}</span></p>",
-                        tema.aksen,
-                        escape(tombol)
+                        "<header{} style=\"{bg}color:{warna_teks};padding:40px 32px;border-radius:16px;margin:16px 0;display:flex;gap:32px;flex-wrap:wrap;align-items:center\">",
+                        atribut_parallax(parallax)
                     ));
+                    html.push_str(&format!(
+                        "<div style=\"flex:1 1 320px;min-width:260px\">{label_html}<h1 style=\"margin:0;font-size:42px;line-height:1.15;{font_judul}\">{}</h1>{peran_html}{tombol_html}</div>",
+                        escape(nama)
+                    ));
+                    html.push_str("<div style=\"flex:1 1 320px;min-width:260px\">");
+                    html.push_str(&elemen_gambar(
+                        g,
+                        nama,
+                        "width:100%;height:340px;object-fit:cover;border-radius:24px;display:block",
+                    ));
+                    html.push_str("</div></header>");
+                }
+                _ => {
+                    html.push_str(&format!(
+                        "<header{} style=\"{bg}color:{warna_teks};padding:48px 24px;text-align:center;border-radius:16px;margin:16px 0\">",
+                        atribut_parallax(parallax)
+                    ));
+                    html.push_str(&label_html);
+                    html.push_str(&format!(
+                        "<h1 style=\"margin:0;font-size:36px;{font_judul}\">{}</h1>",
+                        escape(nama)
+                    ));
+                    // Peran/tombol versi tengah: batasi lebar peran.
+                    html.push_str(&peran_html.replace(
+                        "max-width:520px",
+                        "max-width:520px;margin-left:auto;margin-right:auto",
+                    ));
+                    html.push_str(&tombol_html);
+                    html.push_str("</header>");
                 }
             }
-            html.push_str("</header>");
         }
         Blok::Teks {
             isi,
+            gaya,
             background,
             parallax,
         } => {
             let bg = gaya_background(background);
-            let padding = if bg.is_empty() {
-                ""
+            if gaya.as_deref() == Some("judul") {
+                let padding = if bg.is_empty() {
+                    ""
+                } else {
+                    "padding:16px;border-radius:12px;"
+                };
+                html.push_str(&format!(
+                    "<h2{} style=\"{bg}{padding}margin:32px 0 8px;text-align:center;font-size:32px;{}\">{}</h2>",
+                    atribut_parallax(parallax),
+                    gaya_font_judul(tema),
+                    escape(isi)
+                ));
             } else {
-                "padding:16px;border-radius:12px;"
-            };
-            html.push_str(&format!(
-                "<p{} style=\"{bg}{padding}line-height:1.7;margin:16px 0\">{}</p>",
-                atribut_parallax(parallax),
-                escape(isi)
-            ));
+                let padding = if bg.is_empty() {
+                    ""
+                } else {
+                    "padding:16px;border-radius:12px;"
+                };
+                html.push_str(&format!(
+                    "<p{} style=\"{bg}{padding}line-height:1.7;margin:16px 0\">{}</p>",
+                    atribut_parallax(parallax),
+                    escape(isi)
+                ));
+            }
         }
         Blok::Tombol {
             teks,
@@ -536,6 +708,213 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String) {
                 escape(teks)
             ));
         }
+        Blok::Navbar {
+            logo,
+            menu,
+            background,
+            parallax,
+        } => {
+            let bg = gaya_background(background);
+            let bg = if bg.is_empty() {
+                "background:#fff;".to_string()
+            } else {
+                bg
+            };
+            let terang = background.is_none() || background_terang(background);
+            let warna_teks = if terang { tema.teks.as_str() } else { "#fff" };
+            html.push_str(&format!(
+                "<nav{} style=\"{bg}color:{warna_teks};margin:-4px -16px 0;padding:16px 32px;display:flex;align-items:center;gap:24px;flex-wrap:wrap;border-bottom:1px solid rgba(0,0,0,.08)\">",
+                atribut_parallax(parallax)
+            ));
+            html.push_str(&format!(
+                "<span style=\"font-size:22px;font-weight:800;color:{warna};{}\">{}</span>",
+                gaya_font_judul(tema),
+                escape(logo)
+            ));
+            html.push_str("<span style=\"flex:1\"></span>");
+            for item in menu {
+                html.push_str(&format!(
+                    "<a href=\"#\" style=\"color:{warna_teks};text-decoration:none;font-weight:600;font-size:15px\">{}</a>",
+                    escape(item)
+                ));
+            }
+            html.push_str("</nav>");
+        }
+        Blok::Gambar {
+            sumber,
+            keterangan,
+            background,
+            parallax,
+        } => {
+            let bg = gaya_background(background);
+            let padding = if bg.is_empty() {
+                ""
+            } else {
+                "padding:16px;border-radius:12px;"
+            };
+            let alt = keterangan.as_deref().unwrap_or("");
+            html.push_str(&format!(
+                "<figure{} style=\"{bg}{padding}margin:16px 0\">",
+                atribut_parallax(parallax)
+            ));
+            html.push_str(&elemen_gambar(
+                sumber,
+                alt,
+                "width:100%;max-height:420px;object-fit:cover;border-radius:16px;display:block",
+            ));
+            if !alt.is_empty() {
+                html.push_str(&format!(
+                    "<figcaption style=\"margin-top:8px;text-align:center;font-size:14px;opacity:.7\">{}</figcaption>",
+                    escape(alt)
+                ));
+            }
+            html.push_str("</figure>");
+        }
+        Blok::Produk {
+            gambar,
+            nama,
+            harga,
+            tautan,
+            background,
+            parallax,
+        } => {
+            let bg = gaya_background(background);
+            let bg = if bg.is_empty() {
+                "background:#fff;".to_string()
+            } else {
+                bg
+            };
+            html.push_str(&format!(
+                "<article{} style=\"{bg}border:1px solid rgba(0,0,0,.07);border-radius:16px;margin:16px 0;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.06);height:calc(100% - 32px);box-sizing:border-box\">",
+                atribut_parallax(parallax)
+            ));
+            if let Some(g) = gambar {
+                if !g.is_empty() {
+                    html.push_str(&elemen_gambar(
+                        g,
+                        nama,
+                        "width:100%;height:170px;object-fit:cover;display:block",
+                    ));
+                }
+            }
+            html.push_str("<div style=\"padding:16px\">");
+            html.push_str(&format!(
+                "<h3 style=\"margin:0 0 6px;font-size:17px\">{}</h3>",
+                escape(nama)
+            ));
+            html.push_str(&format!(
+                "<p style=\"margin:0;font-weight:800;color:{warna};font-size:16px\">{}</p>",
+                escape(harga)
+            ));
+            if let Some(t) = tautan {
+                if !t.is_empty() {
+                    html.push_str(&format!(
+                        "<p style=\"margin:10px 0 0\"><a href=\"{}\" style=\"color:{warna};font-weight:600;text-decoration:none;font-size:14px\">Lihat produk →</a></p>",
+                        escape(t)
+                    ));
+                }
+            }
+            html.push_str("</div></article>");
+        }
+        Blok::Banner {
+            gambar,
+            judul,
+            teks,
+            tombol,
+            tautan,
+            background,
+            parallax,
+        } => {
+            let bg = gaya_background(background);
+            let latar = match gambar {
+                Some(g) if url_gambar_aman(g) => format!(
+                    "background:linear-gradient(rgba(20,40,24,.45),rgba(20,40,24,.55)),url('{}') center/cover no-repeat;",
+                    escape(g)
+                ),
+                _ if !bg.is_empty() => bg,
+                _ => format!(
+                    "background:linear-gradient(135deg,{warna},{});",
+                    tema.aksen
+                ),
+            };
+            let href = tautan.as_deref().unwrap_or("#");
+            html.push_str(&format!(
+                "<section{} style=\"{latar}color:#fff;border-radius:20px;padding:36px 28px;margin:16px 0;min-height:180px;display:flex;flex-direction:column;justify-content:flex-end;box-sizing:border-box;height:calc(100% - 32px)\">",
+                atribut_parallax(parallax)
+            ));
+            html.push_str(&format!(
+                "<h3 style=\"margin:0;font-size:26px;{}\">{}</h3>",
+                gaya_font_judul(tema),
+                escape(judul)
+            ));
+            if let Some(t) = teks {
+                if !t.is_empty() {
+                    html.push_str(&format!(
+                        "<p style=\"margin:8px 0 0;line-height:1.6;opacity:.92\">{}</p>",
+                        escape(t)
+                    ));
+                }
+            }
+            if let Some(t) = tombol {
+                if !t.is_empty() {
+                    html.push_str(&format!(
+                        "<p style=\"margin:18px 0 0\"><a href=\"{}\" style=\"background:#fff;color:{warna};padding:10px 22px;border-radius:999px;font-weight:700;text-decoration:none;display:inline-block\">{}</a></p>",
+                        escape(href),
+                        escape(t)
+                    ));
+                }
+            }
+            html.push_str("</section>");
+        }
+        Blok::FooterKolom {
+            kolom,
+            teks_bawah,
+            background,
+            parallax,
+        } => {
+            let bg = gaya_background(background);
+            let bg = if bg.is_empty() {
+                format!("background:{warna};")
+            } else {
+                bg
+            };
+            let terang = background_terang(background);
+            let warna_teks = if terang { tema.teks.as_str() } else { "#fff" };
+            html.push_str(&format!(
+                "<footer{} style=\"{bg}color:{warna_teks};margin:32px -16px -4px;padding:40px 32px 24px\">",
+                atribut_parallax(parallax)
+            ));
+            html.push_str(
+                "<div style=\"display:flex;gap:32px;flex-wrap:wrap\">",
+            );
+            for k in kolom {
+                html.push_str(
+                    "<div style=\"flex:1 1 180px;min-width:160px\">",
+                );
+                html.push_str(&format!(
+                    "<h4 style=\"margin:0 0 14px;font-size:17px;{}\">{}</h4>",
+                    gaya_font_judul(tema),
+                    escape(&k.judul)
+                ));
+                for baris in &k.isi {
+                    html.push_str(&format!(
+                        "<p style=\"margin:0 0 8px;font-size:14px;line-height:1.6;opacity:.85\">{}</p>",
+                        escape(baris)
+                    ));
+                }
+                html.push_str("</div>");
+            }
+            html.push_str("</div>");
+            if let Some(bawah) = teks_bawah {
+                if !bawah.is_empty() {
+                    html.push_str(&format!(
+                        "<p style=\"margin:28px 0 0;padding-top:18px;border-top:1px solid rgba(255,255,255,.25);font-size:13px;opacity:.75;text-align:center\">{}</p>",
+                        escape(bawah)
+                    ));
+                }
+            }
+            html.push_str("</footer>");
+        }
         Blok::Baris {
             kolom,
             background,
@@ -559,7 +938,7 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String) {
                     100.0 / kolom.len().max(1) as f64
                 };
                 html.push_str(&format!(
-                    "<div style=\"flex:1 1 {persen:.1}%;min-width:200px;box-sizing:border-box\">"
+                    "<div style=\"flex:1 1 {persen:.1}%;min-width:160px;box-sizing:border-box\">"
                 ));
                 for b in &k.blok {
                     render_blok(b, tema, html);
@@ -792,6 +1171,93 @@ mod tests {
         }"##;
         assert!(!render(jahat).contains("display:none"));
         assert!(!ekspor(jahat).contains("display:none"));
+    }
+
+
+    #[test]
+    fn render_blok_toko_organik() {
+        // Susunan setara referensi: navbar, hero dua sisi latar terang,
+        // judul bagian, kartu produk, banner, footer multi-kolom.
+        let json = r##"{
+            "judul": "Toko Organik",
+            "tema": { "warnaUtama": "#2E6B34", "font": "Plus Jakarta Sans",
+                      "fontJudul": "Georgia", "warnaLatar": "#F7FAF3",
+                      "warnaTeks": "#1F2D1F", "warnaAksen": "#8BC34A" },
+            "blok": [
+                { "jenis": "navbar", "logo": "OrganikKu",
+                  "menu": ["Beranda", "Produk", "Tentang"] },
+                { "jenis": "hero", "label": "100% Organik",
+                  "nama": "Sayur & Buah Segar <b>Organik</b>",
+                  "peran": "Dipanen pagi ini.",
+                  "tombol": "Belanja Sekarang",
+                  "gambar": "https://images.unsplash.com/photo-1542838132-92c53300491e",
+                  "background": { "jenis": "warna", "warna": "#E8F3E2" } },
+                { "jenis": "teks", "isi": "Produk Kami", "gaya": "judul" },
+                { "jenis": "baris", "kolom": [
+                    { "lebar": 1, "blok": [{ "jenis": "produk",
+                        "gambar": "https://images.unsplash.com/photo-1523049673857-eb18f1d7b578",
+                        "nama": "Alpukat Mentega", "harga": "Rp45.000" }] },
+                    { "lebar": 1, "blok": [{ "jenis": "gambar",
+                        "sumber": "https://images.unsplash.com/photo-1498837167922-ddd27525d352",
+                        "keterangan": "Sayuran segar" }] }
+                ] },
+                { "jenis": "banner", "judul": "Promo Keranjang Sayur",
+                  "teks": "Diskon 20% minggu ini.", "tombol": "Lihat Promo",
+                  "gambar": "https://images.unsplash.com/photo-1500937386664-56d1dfef3854" },
+                { "jenis": "footer-kolom",
+                  "kolom": [
+                    { "judul": "Tentang Kami", "isi": ["Toko organik lokal."] },
+                    { "judul": "Tautan Cepat", "isi": ["Beranda", "Produk"] },
+                    { "judul": "Ikuti Kami", "isi": ["Instagram", "WhatsApp"] }
+                  ],
+                  "teksBawah": "© 2026 OrganikKu",
+                  "background": { "jenis": "warna", "warna": "#1E4634" } }
+            ]
+        }"##;
+        let html = render(json);
+        assert!(html.contains("<nav"));
+        assert!(html.contains("OrganikKu") && html.contains("Beranda"));
+        // Hero dua sisi: label, judul ter-escape, foto kanan, teks gelap
+        // di atas latar hijau muda, font display serif.
+        assert!(html.contains("100% Organik"));
+        assert!(html.contains("Sayur &amp; Buah Segar &lt;b&gt;Organik&lt;/b&gt;"));
+        assert!(html.contains("photo-1542838132"));
+        assert!(html.contains("color:#1F2D1F"));
+        assert!(html.contains("font-family:'Georgia',Georgia,serif"));
+        // Judul bagian + produk + gambar + banner + footer kolom.
+        assert!(html.contains("<h2") && html.contains("Produk Kami"));
+        assert!(html.contains("Alpukat Mentega") && html.contains("Rp45.000"));
+        assert!(html.contains("<figure") && html.contains("Sayuran segar"));
+        assert!(html.contains("Promo Keranjang Sayur"));
+        assert!(html.contains("Tentang Kami") && html.contains("Ikuti Kami"));
+        assert!(html.contains("© 2026 OrganikKu"));
+        assert!(html.contains("background:#1E4634"));
+        // Ekspor memuat susunan yang sama persis.
+        assert!(ekspor(json).contains(&html));
+    }
+
+    #[test]
+    fn url_gambar_jahat_ditolak() {
+        let json = r##"{
+            "judul": "Uji",
+            "tema": { "warnaUtama": "#2E6B34", "font": "Inter" },
+            "blok": [
+                { "jenis": "gambar", "sumber": "javascript:alert(1)",
+                  "keterangan": "Foto <script>x</script>" },
+                { "jenis": "produk", "nama": "Produk",
+                  "harga": "Rp1.000",
+                  "gambar": "https://x.id/a.jpg');}body{display:none" },
+                { "jenis": "banner", "judul": "Promo",
+                  "gambar": "data:text/html;base64,PHNjcmlwdD4=" }
+            ]
+        }"##;
+        let html = render(json);
+        assert!(!html.contains("javascript:"));
+        assert!(!html.contains("<script>"));
+        assert!(!html.contains("display:none"));
+        assert!(!html.contains("data:text/html"));
+        // Pengganti gradasi berlabel tetap tampil.
+        assert!(html.contains("Foto &lt;script&gt;"));
     }
 
     #[test]
