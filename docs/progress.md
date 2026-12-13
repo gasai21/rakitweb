@@ -864,3 +864,26 @@ Verifikasi: `npm run build` berhasil (TypeScript strict bersih);
 200. Mesin tidak berubah pada batch ini. Rasa penggunaan pada
 HP sungguhan diverifikasi pada tahap rilis berikutnya oleh
 pemilik proyek.
+
+## Toolbar editor HP dirapikan
+
+**13 Desember 2026.** Status: Selesai.
+
+- **Satu baris tanpa berdesakan:** toolbar editor pada layar
+  sempit kini berisi tombol Blok, kembali, nama proyek ringkas
+  yang terpotong rapi bila panjang, indikator tersimpan berbentuk
+  ikon, pratinjau, ekspor, dan menu titik tiga. Aksi sekunder
+  (urungkan, ulangi, pilihan ukuran tampilan kanvas) berada di
+  menu titik tiga.
+- **Ukuran sentuh:** seluruh tombol toolbar HP berukuran
+  minimum 40 piksel; label tidak terpotong dan tidak ada elemen
+  meluber atau bertumpuk. Tata letak desktop tidak berubah.
+- **Navbar halaman pada lebar HP:** tombol hamburger berukuran
+  sentuh 44 piksel sejajar logo; menu terbuka bersih di bawahnya
+  dengan pemisah dan tautan selebar penuh berarea sentuh wajar,
+  berlaku pada pratinjau dan ekspor.
+
+Verifikasi: `cargo test` 19/19 lulus; wasm-pack build berhasil;
+`npm run build` berhasil; `dist/` disajikan statis dengan index
+dan aset .wasm berstatus 200. Rasa penggunaan pada HP sungguhan
+diverifikasi pada tahap rilis berikutnya oleh pemilik proyek.

@@ -431,12 +431,12 @@ fn render_dokumen(json: &str, editor: bool) -> Result<String, String> {
     // (checkbox tanpa JavaScript, bekerja di pratinjau dan ekspor).
     html.push_str(
         "<style>.rw-nav-burger{position:absolute;opacity:0;pointer-events:none}.rw-nav-menu{display:flex;gap:16px 24px;flex-wrap:wrap;align-items:center}\
-         @container (max-width:640px){.rw-nav-burger{position:static;opacity:1;pointer-events:auto;margin-left:auto;cursor:pointer;font-size:24px;line-height:1;padding:4px 8px}\
+         @container (max-width:640px){.rw-nav-burger{position:static;opacity:1;pointer-events:auto;margin-left:auto;cursor:pointer;font-size:24px;line-height:1;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px}\
          .rw-nav-menu{width:100%;flex-direction:column;align-items:flex-start;gap:12px;max-height:0;overflow:hidden;opacity:0}\
-         .rw-nav-toggle:checked~.rw-nav-menu{max-height:320px;opacity:1;padding-top:8px}}\
-         @media (max-width:640px){.rw-nav-burger{position:static;opacity:1;pointer-events:auto;margin-left:auto;cursor:pointer;font-size:24px;line-height:1;padding:4px 8px}\
+         .rw-nav-toggle:checked~.rw-nav-menu{max-height:400px;opacity:1;padding-top:12px;margin-top:4px;border-top:1px solid rgba(127,127,127,.18)}.rw-nav-menu a{display:block;width:100%;padding:10px 4px;box-sizing:border-box}}\
+         @media (max-width:640px){.rw-nav-burger{position:static;opacity:1;pointer-events:auto;margin-left:auto;cursor:pointer;font-size:24px;line-height:1;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px}\
          .rw-nav-menu{width:100%;flex-direction:column;align-items:flex-start;gap:12px;max-height:0;overflow:hidden;opacity:0}\
-         .rw-nav-toggle:checked~.rw-nav-menu{max-height:320px;opacity:1;padding-top:8px}}</style>",
+         .rw-nav-toggle:checked~.rw-nav-menu{max-height:400px;opacity:1;padding-top:12px;margin-top:4px;border-top:1px solid rgba(127,127,127,.18)}.rw-nav-menu a{display:block;width:100%;padding:10px 4px;box-sizing:border-box}}</style>",
     );
     html.push_str(&format!("<!-- {} -->\n", escape(&dokumen.judul)));
     let mut penanda = 0usize;

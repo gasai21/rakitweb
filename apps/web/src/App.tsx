@@ -1065,6 +1065,7 @@ export default function App() {
   // pengaturan blok menjadi lembar bawah. Di desktop keduanya
   // tetap panel biasa; status ini hanya berpengaruh di layar sempit.
   const [panelKiriTerbuka, setPanelKiriTerbuka] = useState(false);
+  const [menuToolbarTerbuka, setMenuToolbarTerbuka] = useState(false);
   const [sheetKananTerbuka, setSheetKananTerbuka] = useState(false);
   const [geserSheet, setGeserSheet] = useState(0);
   const awalGeserSheet = useRef<number | null>(null);
@@ -2169,12 +2170,12 @@ export default function App() {
     <div className="flex h-dvh flex-col overflow-hidden bg-slate-100">
       {modalKonfirmasi}
       {/* ── Toolbar atas ─────────────────────────────────────────── */}
-      <header className="flex shrink-0 items-center gap-4 border-b border-slate-200 bg-white px-4 py-2.5">
+      <header className="relative flex shrink-0 items-center gap-1.5 border-b border-slate-200 bg-white px-2 py-2 md:gap-4 md:px-4 md:py-2.5">
         <button
           onClick={() => setPanelKiriTerbuka(true)}
           aria-label="Buka panel blok"
           title="Tambah dan atur blok"
-          className="rounded-full border border-slate-200 px-3 py-1.5 text-sm font-bold text-slate-700 md:hidden"
+          className="flex min-h-10 shrink-0 items-center gap-1 rounded-full border border-slate-200 px-3 text-sm font-bold text-slate-700 md:hidden"
         >
           ☰ Blok
         </button>
@@ -2189,21 +2190,29 @@ export default function App() {
             setTampilan("dashboard");
           }}
           aria-label="Kembali ke Dashboard"
-          className="rounded-full border border-slate-200 px-3 py-1 text-sm font-medium text-slate-600 transition hover:border-[#6366F1] hover:text-[#6366F1]"
+          title="Kembali ke Dashboard"
+          className="flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 px-2 text-sm font-medium text-slate-600 transition hover:border-[#6366F1] hover:text-[#6366F1] md:px-3 md:py-1"
         >
-          ←<span className="hidden md:inline"> Dashboard</span>
+          ←<span className="hidden md:inline">&nbsp;Dashboard</span>
         </button>
         <input
           value={proyekAktif.nama}
           onChange={(e) => gantiNamaProyek(e.target.value)}
           aria-label="Nama proyek"
           title="Nama proyek (bisa diganti)"
-          className="hidden w-48 rounded-lg border border-transparent md:block px-2 py-1 text-sm font-semibold text-slate-700 outline-none transition hover:border-slate-200 focus:border-[#6366F1] focus:ring-2 focus:ring-indigo-100"
+          className="min-w-0 flex-1 truncate rounded-lg border border-transparent px-1.5 py-1.5 text-sm font-semibold text-slate-700 outline-none transition hover:border-slate-200 focus:border-[#6366F1] focus:ring-2 focus:ring-indigo-100 md:w-48 md:flex-none md:px-2 md:py-1"
         />
         <span
           role="status"
+          aria-label={
+            galatSimpan
+              ? "Gagal menyimpan"
+              : statusSimpan === "menyimpan"
+                ? "Menyimpan"
+                : "Tersimpan"
+          }
           title="Perubahan tersimpan otomatis di browser ini"
-          className={`shrink-0 rounded-full px-2 py-1 text-[11px] font-semibold md:px-2.5 md:text-xs ${
+          className={`flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-full px-1 text-sm font-semibold md:min-h-0 md:min-w-0 md:px-2.5 md:py-1 md:text-xs ${
             galatSimpan
               ? "bg-red-50 text-red-600"
               : statusSimpan === "menyimpan"
@@ -2211,18 +2220,23 @@ export default function App() {
                 : "bg-emerald-50 text-emerald-700"
           }`}
         >
-          {galatSimpan
-            ? "⚠ Gagal menyimpan"
-            : statusSimpan === "menyimpan"
-              ? "Menyimpan…"
-              : `✓ Tersimpan${
-                  waktuSimpan
-                    ? ` ${new Date(waktuSimpan).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}`
-                    : ""
-                }`}
+          <span aria-hidden="true">
+            {galatSimpan ? "⚠" : statusSimpan === "menyimpan" ? "…" : "✓"}
+          </span>
+          <span className="hidden md:inline">
+            {galatSimpan
+              ? " Gagal menyimpan"
+              : statusSimpan === "menyimpan"
+                ? " Menyimpan…"
+                : ` Tersimpan${
+                    waktuSimpan
+                      ? ` ${new Date(waktuSimpan).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}`
+                      : ""
+                  }`}
+          </span>
         </span>
 
-        <div className="mx-auto flex rounded-full bg-slate-100 p-1 text-sm">
+        <div className="mx-auto hidden rounded-full bg-slate-100 p-1 text-sm md:flex">
           {(
             [
               ["hp", "HP"],
@@ -2244,14 +2258,14 @@ export default function App() {
           ))}
         </div>
 
-        <div className="flex gap-1">
+        <div className="hidden gap-1 md:flex">
           <button
             onClick={undo}
             disabled={riwayat.current.undo.length === 0}
             title="Urungkan perubahan terakhir (Ctrl+Z)"
             className="rounded-full border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-600 transition hover:border-[#6366F1] hover:text-[#6366F1] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            ↩<span className="hidden md:inline"> Undo</span>
+            ↩ Undo
           </button>
           <button
             onClick={redo}
@@ -2259,24 +2273,84 @@ export default function App() {
             title="Ulangi perubahan yang diurungkan (Ctrl+Shift+Z)"
             className="rounded-full border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-600 transition hover:border-[#6366F1] hover:text-[#6366F1] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            ↪<span className="hidden md:inline"> Redo</span>
+            ↪ Redo
           </button>
         </div>
         <button
           onClick={() => setModePratinjau(true)}
+          aria-label="Pratinjau halaman"
           title="Lihat halaman seperti pengunjung melihatnya, layar penuh"
-          className="rounded-full border border-[#6366F1] px-4 py-1.5 text-sm font-bold text-[#6366F1] transition hover:bg-indigo-50"
+          className="flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-full border border-[#6366F1] px-2 text-sm font-bold text-[#6366F1] transition hover:bg-indigo-50 md:min-h-0 md:min-w-0 md:px-4 md:py-1.5"
         >
-          👁<span className="hidden md:inline"> Pratinjau</span>
+          👁<span className="hidden md:inline">&nbsp;Pratinjau</span>
         </button>
         <button
           onClick={eksporHtml}
           disabled={!mesinSiap}
           title="Unduh halaman ini sebagai satu file HTML mandiri"
-          className="rounded-full bg-[#F59E0B] px-4 py-1.5 text-sm font-bold text-slate-900 transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex min-h-10 shrink-0 items-center rounded-full bg-[#F59E0B] px-3 text-sm font-bold text-slate-900 transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50 md:min-h-0 md:px-4 md:py-1.5"
         >
-          Ekspor<span className="hidden md:inline"> HTML</span>
+          Ekspor<span className="hidden md:inline">&nbsp;HTML</span>
         </button>
+        <button
+          onClick={() => setMenuToolbarTerbuka((v) => !v)}
+          aria-label="Menu lainnya"
+          aria-expanded={menuToolbarTerbuka}
+          title="Menu lainnya"
+          className="flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 text-lg font-bold text-slate-600 md:hidden"
+        >
+          ⋮
+        </button>
+        {menuToolbarTerbuka && (
+          <>
+            <button
+              aria-label="Tutup menu lainnya"
+              onClick={() => setMenuToolbarTerbuka(false)}
+              className="fixed inset-0 z-40 cursor-default md:hidden"
+            />
+            <div className="absolute top-full right-2 z-50 mt-1 w-60 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl md:hidden">
+              <button
+                onClick={() => { undo(); setMenuToolbarTerbuka(false); }}
+                disabled={riwayat.current.undo.length === 0}
+                className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                ↩ Urungkan (Undo)
+              </button>
+              <button
+                onClick={() => { redo(); setMenuToolbarTerbuka(false); }}
+                disabled={riwayat.current.redo.length === 0}
+                className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                ↪ Ulangi (Redo)
+              </button>
+              <div className="my-2 border-t border-slate-100" />
+              <p className="px-3 pt-1 pb-1.5 text-[11px] font-bold tracking-wide text-slate-400 uppercase">
+                Ukuran tampilan kanvas
+              </p>
+              <div className="flex rounded-full bg-slate-100 p-1 text-sm">
+                {(
+                  [
+                    ["hp", "HP"],
+                    ["tablet", "Tablet"],
+                    ["desktop", "Desktop"],
+                  ] as [UkuranPratinjau, string][]
+                ).map(([nilai, label]) => (
+                  <button
+                    key={nilai}
+                    onClick={() => setUkuran(nilai)}
+                    className={`min-h-10 flex-1 rounded-full px-2 font-medium transition ${
+                      ukuran === nilai
+                        ? "bg-[#6366F1] text-white"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
       </header>
 
       {bannerStatus}
