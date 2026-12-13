@@ -905,3 +905,26 @@ Verifikasi: `npm run build` berhasil; `dist/` disajikan statis
 dengan index dan aset .wasm berstatus 200. Mesin tidak berubah
 pada batch ini. Rasa penggunaan pada HP sungguhan diverifikasi
 pada tahap rilis berikutnya oleh pemilik proyek.
+
+## Header pratinjau template HP dirapikan
+
+**13 Desember 2026.** Status: Selesai.
+
+- **Fokus penuh pada layar sempit:** saat pratinjau template
+  terbuka di HP, header aplikasi (logo, tombol Buat Website Baru)
+  dan tab Dashboard/Galeri Template disembunyikan sehingga isi
+  template mendapat ruang maksimal. Tata letak desktop tidak
+  berubah.
+- **Satu baris ringkas:** baris pratinjau di HP berisi tombol
+  kembali, nama template yang terpotong rapi bila panjang, dan
+  pilihan ukuran HP/Desktop. Tombol Pakai Template Ini menempel
+  di bawah layar selebar penuh agar selalu terjangkau ibu jari;
+  di desktop tombol tetap berada pada baris pratinjau. Ukuran
+  pratinjau awal mengikuti lebar layar perangkat.
+- **Navigasi tetap bekerja:** tombol kembali dan tombol Esc
+  mengembalikan pengguna ke galeri seperti sebelumnya.
+
+Verifikasi: `npm run build` berhasil; `dist/` disajikan statis
+dengan index dan aset .wasm berstatus 200. Mesin tidak berubah
+pada batch ini. Rasa penggunaan pada HP sungguhan diverifikasi
+pada tahap rilis berikutnya oleh pemilik proyek.

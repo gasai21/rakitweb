@@ -1031,6 +1031,10 @@ export default function App() {
   const [proyekSemua, setProyekSemua] =
     useState<Proyek[]>(muatProyekSemua);
   const [tampilan, setTampilan] = useState<Tampilan>("dashboard");
+  // Pratinjau template terbuka: di HP header aplikasi disembunyikan
+  // agar isi template menjadi fokus penuh (desktop tidak berubah).
+  const [pratinjauTemplateTerbuka, setPratinjauTemplateTerbuka] =
+    useState(false);
   const [idProyekAktif, setIdProyekAktif] = useState<string | null>(null);
   const [daftarBlok, setDaftarBlok] = useState<BlokEditor[]>([]);
   // Saat proyek baru dibuka/dibuat, daftarBlok diisi dari proyek —
@@ -2025,14 +2029,21 @@ export default function App() {
             </div>
           </div>
         )}
-        <KepalaNavigasi
-          tampilan={tampilan === "galeri" ? "galeri" : "dashboard"}
-          onPindah={setTampilan}
-          onBuatBaru={() => setModalMulai(true)}
-        />
+        <div
+          className={
+            pratinjauTemplateTerbuka ? "hidden sm:block" : undefined
+          }
+        >
+          <KepalaNavigasi
+            tampilan={tampilan === "galeri" ? "galeri" : "dashboard"}
+            onPindah={setTampilan}
+            onBuatBaru={() => setModalMulai(true)}
+          />
+        </div>
         {tampilan === "galeri" ? (
           <GaleriTemplate
             mesinSiap={mesinSiap}
+            onPratinjauBerubah={setPratinjauTemplateTerbuka}
             onPakai={(t) =>
               buatProyek(namaBaru.trim() || t.nama, t.temaId, t.blok)
             }
@@ -2050,7 +2061,11 @@ export default function App() {
             onKeGaleri={() => setTampilan("galeri")}
           />
         )}
-        <p className="px-6 pb-6 text-center text-[11px] text-slate-400">
+        <p
+          className={`px-6 pb-6 text-center text-[11px] text-slate-400 ${
+            pratinjauTemplateTerbuka ? "hidden sm:block" : ""
+          }`}
+        >
           Proyek tersimpan otomatis di browser ini.
           {galat ? ` Editor gagal disiapkan: ${galat}` : ""}
         </p>
@@ -2946,13 +2961,21 @@ function Dashboard({
 function GaleriTemplate({
   mesinSiap,
   onPakai,
+  onPratinjauBerubah,
 }: {
   mesinSiap: boolean;
   onPakai: (t: Template) => void;
+  onPratinjauBerubah: (terbuka: boolean) => void;
 }) {
   const [pratinjau, setPratinjau] = useState<Template | null>(null);
   const [ukuranPratinjau, setUkuranPratinjau] =
-    useState<UkuranPratinjau>("desktop");
+    useState<UkuranPratinjau>(() =>
+      window.innerWidth < 640 ? "hp" : "desktop",
+    );
+  useEffect(() => {
+    onPratinjauBerubah(pratinjau !== null);
+    return () => onPratinjauBerubah(false);
+  }, [pratinjau, onPratinjauBerubah]);
   useEffect(() => {
     if (!pratinjau) return;
     const saatTombol = (e: KeyboardEvent) => {
@@ -2976,18 +2999,24 @@ function GaleriTemplate({
   );
   if (pratinjau) {
     return (
-      <div className="flex min-h-screen flex-col bg-slate-200">
-        <header className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white px-4 py-2.5">
+      <div className="flex min-h-dvh flex-col bg-slate-200 sm:min-h-screen">
+        {/* Satu baris ringkas di HP: kembali, nama template, toggle
+            ukuran. Tombol Pakai Template menempel di bawah layar
+            pada HP; di desktop tetap di baris ini. */}
+        <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-slate-200 bg-white px-3 py-2 sm:flex-wrap sm:gap-3 sm:px-4 sm:py-2.5">
           <button
             onClick={() => setPratinjau(null)}
-            className="rounded-full border border-slate-200 px-3 py-1 text-sm font-medium text-slate-600 transition hover:border-[#6366F1] hover:text-[#6366F1]"
+            title="Kembali ke Galeri"
+            aria-label="Kembali ke Galeri"
+            className="flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-full border border-slate-200 px-2 text-sm font-medium text-slate-600 transition hover:border-[#6366F1] hover:text-[#6366F1] sm:min-h-0 sm:min-w-0 sm:px-3 sm:py-1"
           >
-            ← Kembali ke Galeri
+            ←<span className="hidden sm:inline">&nbsp;Kembali ke Galeri</span>
           </button>
-          <span className="text-sm font-semibold text-slate-700">
-            Pratinjau Template — {pratinjau.nama}
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-700 sm:flex-none">
+            <span className="hidden sm:inline">Pratinjau Template — </span>
+            {pratinjau.nama}
           </span>
-          <div className="mx-auto flex rounded-full bg-slate-100 p-1 text-sm">
+          <div className="flex shrink-0 rounded-full bg-slate-100 p-1 text-sm sm:mx-auto">
             {(
               [
                 ["hp", "HP"],
@@ -2997,7 +3026,7 @@ function GaleriTemplate({
               <button
                 key={nilai}
                 onClick={() => setUkuranPratinjau(nilai)}
-                className={`rounded-full px-3 py-1 font-medium transition ${
+                className={`min-h-[36px] rounded-full px-3 py-1 font-medium transition sm:min-h-0 ${
                   ukuranPratinjau === nilai
                     ? "bg-[#6366F1] text-white"
                     : "text-slate-600 hover:text-slate-900"
@@ -3009,12 +3038,12 @@ function GaleriTemplate({
           </div>
           <button
             onClick={() => onPakai(pratinjau)}
-            className="rounded-full bg-[#6366F1] px-4 py-1.5 text-sm font-bold text-white transition hover:bg-indigo-500"
+            className="hidden shrink-0 rounded-full bg-[#6366F1] px-4 py-1.5 text-sm font-bold text-white transition hover:bg-indigo-500 sm:block"
           >
             Pakai Template Ini
           </button>
         </header>
-        <main className="flex-1 overflow-y-auto p-6">
+        <main className="flex-1 overflow-y-auto p-2 pb-24 sm:p-6">
           <div
             className="mx-auto w-full bg-white shadow-md transition-[max-width] duration-300 [container-type:inline-size]"
             style={{ maxWidth: LEBAR_PRATINJAU[ukuranPratinjau] }}
@@ -3024,11 +3053,19 @@ function GaleriTemplate({
               __html: htmlPratinjau || "<p>Memuat pratinjau…</p>",
             }}
           />
-          <p className="mt-4 text-center text-[11px] text-slate-500">
+          <p className="mt-4 hidden text-center text-[11px] text-slate-500 sm:block">
             Ini tampilan utuh template sebelum dipakai. Tekan Esc
             untuk kembali ke galeri.
           </p>
         </main>
+        <div className="fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-white/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:hidden">
+          <button
+            onClick={() => onPakai(pratinjau)}
+            className="min-h-[48px] w-full rounded-full bg-[#6366F1] px-4 text-sm font-bold text-white transition hover:bg-indigo-500"
+          >
+            Pakai Template Ini
+          </button>
+        </div>
       </div>
     );
   }
