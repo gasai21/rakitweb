@@ -1237,7 +1237,7 @@ export default function App() {
   if (modePratinjau) {
     return (
       <div className="flex h-screen flex-col bg-slate-200">
-        <header className="flex items-center gap-4 border-b border-slate-200 bg-white px-4 py-2.5">
+        <header className="flex shrink-0 items-center gap-4 border-b border-slate-200 bg-white px-4 py-2.5">
           <button
             onClick={() => setModePratinjau(false)}
             className="rounded-full border border-slate-200 px-3 py-1 text-sm font-medium text-slate-600 transition hover:border-[#6366F1] hover:text-[#6366F1]"
@@ -1310,9 +1310,9 @@ export default function App() {
       onDragEnd={saatDragSelesai}
       onDragCancel={() => setSedangDrag(null)}
     >
-    <div className="flex h-screen flex-col bg-slate-100">
+    <div className="flex h-dvh flex-col overflow-hidden bg-slate-100">
       {/* ── Toolbar atas ─────────────────────────────────────────── */}
-      <header className="flex items-center gap-4 border-b border-slate-200 bg-white px-4 py-2.5">
+      <header className="flex shrink-0 items-center gap-4 border-b border-slate-200 bg-white px-4 py-2.5">
         <div className="flex items-baseline gap-2">
           <span className="text-xl font-extrabold text-[#6366F1]">
             RakitWeb
@@ -1374,10 +1374,10 @@ export default function App() {
         </button>
       </header>
 
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* ── Panel kiri: daftar blok + susunan halaman ──────────── */}
-        <aside className="flex min-h-0 w-60 shrink-0 flex-col border-r border-slate-200 bg-white">
-          <section className="min-h-0 shrink overflow-y-auto p-3 pb-0">
+        <aside className="flex h-full min-h-0 w-60 shrink-0 flex-col border-r border-slate-200 bg-white">
+          <section className="max-h-[38%] shrink-0 overflow-y-auto border-b border-slate-100 p-3">
             <h2 className="mb-2 text-xs font-bold tracking-wide text-slate-500 uppercase">
               Tambah Blok
             </h2>
@@ -1402,7 +1402,7 @@ export default function App() {
             <h2 className="mb-2 shrink-0 text-xs font-bold tracking-wide text-slate-500 uppercase">
               Susunan Halaman
             </h2>
-            <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className="min-h-0 flex-1 overflow-y-auto pr-1">
             <AreaSusunan kosong={daftarBlok.length === 0}>
               <SortableContext
                 items={daftarBlok.map((b) => idSusunan(b.id))}
@@ -1471,7 +1471,7 @@ export default function App() {
         </KanvasJatuhan>
 
         {/* ── Panel kanan: pengaturan blok terpilih ──────────────── */}
-        <aside className="w-72 shrink-0 overflow-y-auto border-l border-slate-200 bg-white p-4">
+        <aside className="h-full min-h-0 w-72 shrink-0 overflow-y-auto border-l border-slate-200 bg-white p-4">
           <h2 className="mb-2 text-xs font-bold tracking-wide text-slate-500 uppercase">
             Tema Halaman
           </h2>
@@ -1940,7 +1940,7 @@ function KanvasJatuhan({ children }: { children: React.ReactNode }) {
   return (
     <main
       ref={setNodeRef}
-      className={`min-w-0 flex-1 overflow-y-auto p-6 transition ${
+      className={`h-full min-h-0 min-w-0 flex-1 overflow-y-auto p-6 transition ${
         isOver ? "bg-indigo-50/60 ring-2 ring-inset ring-dashed ring-[#6366F1]" : ""
       }`}
     >

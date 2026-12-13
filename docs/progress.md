@@ -443,3 +443,21 @@ ditempatkan sebagai elemen statis di bagian bawah panel. Perbaikan ini
 mengatasi tumpang tindih teks keterangan panel dengan daftar blok pada
 susunan halaman yang panjang. Panel kanan dan kanvas tengah diperiksa
 dan tidak ditemukan pola tumpang tindih serupa.
+
+## Perbaikan — Rantai tinggi panel editor
+
+**13 Desember 2026.** Status: Selesai. Perbaikan tata letak
+sebelumnya menyebabkan daftar susunan halaman tidak tampil: palet
+blok dengan basis konten yang tinggi mengonsumsi seluruh ruang panel
+kiri sehingga area daftar (`flex: 1`, `min-height: 0`) menyusut ke
+tinggi nol. Rantai tinggi editor ditetapkan secara menyeluruh: wadah
+editor setinggi viewport (`100dvh`, `overflow: hidden`), toolbar
+`flex-shrink: 0`, area tiga panel `flex: 1` dengan `min-height: 0`,
+panel kiri dan kanan serta kanvas setinggi area tersebut, palet blok
+dibatasi maksimum 38% tinggi panel dengan scroll mandiri, dan daftar
+susunan halaman memperoleh sisa ruang panel sebagai area scroll
+mandiri di atas footer status yang statis. Verifikasi: build produksi
+berhasil dan aset aplikasi serta modul WebAssembly terlayani dengan
+status 200 pada penyajian lokal; kelas tata letak terkonfirmasi pada
+hasil build. Verifikasi visual pada browser terjadwal pada tahap
+rilis berikutnya.
