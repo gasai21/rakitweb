@@ -1061,6 +1061,27 @@ export default function App() {
   // Gulir kanvas ke blok yang baru ditambah/diduplikat.
   const gulirKeTerpilih = useRef(false);
   const [cariBlok, setCariBlok] = useState("");
+  // Mode editor HP (layar sempit): panel kiri menjadi laci geser,
+  // pengaturan blok menjadi lembar bawah. Di desktop keduanya
+  // tetap panel biasa; status ini hanya berpengaruh di layar sempit.
+  const [panelKiriTerbuka, setPanelKiriTerbuka] = useState(false);
+  const [sheetKananTerbuka, setSheetKananTerbuka] = useState(false);
+  const [geserSheet, setGeserSheet] = useState(0);
+  const awalGeserSheet = useRef<number | null>(null);
+  // Klik teks untuk menyunting langsung tidak membuka lembar bawah,
+  // agar kanvas tetap terlihat saat mengetik.
+  const abaikanSheet = useRef(false);
+  useEffect(() => {
+    if (idTerpilih === null) {
+      setSheetKananTerbuka(false);
+      return;
+    }
+    if (abaikanSheet.current) {
+      abaikanSheet.current = false;
+      return;
+    }
+    if (window.innerWidth < 768) setSheetKananTerbuka(true);
+  }, [idTerpilih]);
   // Alur mulai proyek baru: nama + pilihan template/halaman kosong.
   const [modalMulai, setModalMulai] = useState(false);
   const [namaBaru, setNamaBaru] = useState("");
@@ -1700,6 +1721,9 @@ export default function App() {
 
   function saatDragMulai(e: DragStartEvent) {
     setSedangDrag(String(e.active.id));
+    // Di HP laci kiri menutupi kanvas; tutup saat seretan dimulai
+    // agar posisi jatuhnya terlihat.
+    if (window.innerWidth < 768) setPanelKiriTerbuka(false);
   }
 
   /**
@@ -2036,7 +2060,7 @@ export default function App() {
   if (modePratinjau) {
     return (
       <div className="flex h-screen flex-col bg-slate-200">
-        <header className="flex shrink-0 items-center gap-4 border-b border-slate-200 bg-white px-4 py-2.5">
+        <header className="flex shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-3 py-2.5 md:gap-4 md:px-4">
           <button
             onClick={() => setModePratinjau(false)}
             className="rounded-full border border-slate-200 px-3 py-1 text-sm font-medium text-slate-600 transition hover:border-[#6366F1] hover:text-[#6366F1]"
@@ -2046,7 +2070,7 @@ export default function App() {
           <span className="text-sm font-semibold text-slate-700">
             Pratinjau — {proyekAktif.nama}
           </span>
-          <div className="mx-auto flex rounded-full bg-slate-100 p-1 text-sm">
+          <div className="mx-auto hidden rounded-full bg-slate-100 p-1 text-sm md:flex">
             {(
               [
                 ["hp", "HP"],
@@ -2082,6 +2106,30 @@ export default function App() {
             <p className="mx-auto max-w-xl rounded-xl bg-red-50 p-4 text-red-700">
               Editor gagal disiapkan: {galat}
             </p>
+          ) : daftarBlok.length === 0 ? (
+            <div
+              className="mx-auto flex min-h-[60dvh] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-indigo-300 bg-white px-6 py-16 text-center shadow-sm transition-[max-width] duration-300"
+              style={{ maxWidth: LEBAR_PRATINJAU[ukuran] }}
+            >
+              <span aria-hidden className="text-5xl">🧩</span>
+              <h2 className="mt-4 text-xl font-extrabold text-slate-800">
+                Kanvas kosong Anda siap diisi
+              </h2>
+              <p className="mt-2 max-w-sm text-sm leading-relaxed text-slate-500">
+                Halaman ini belum memiliki blok. Tambahkan blok pertama
+                untuk mulai menyusun halaman — misalnya Hero sebagai
+                sambutan, atau Navbar sebagai menu atas.
+              </p>
+              <button
+                onClick={() => setPanelKiriTerbuka(true)}
+                className="mt-6 rounded-full bg-[#6366F1] px-6 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-indigo-500 md:hidden"
+              >
+                + Tambah Blok Pertama
+              </button>
+              <p className="mt-6 hidden text-sm font-medium text-slate-500 md:block">
+                Seret atau klik blok dari panel kiri untuk memulai.
+              </p>
+            </div>
           ) : (
             <div
               ref={refPratinjau}
@@ -2122,7 +2170,15 @@ export default function App() {
       {modalKonfirmasi}
       {/* ── Toolbar atas ─────────────────────────────────────────── */}
       <header className="flex shrink-0 items-center gap-4 border-b border-slate-200 bg-white px-4 py-2.5">
-        <div className="flex items-baseline gap-2">
+        <button
+          onClick={() => setPanelKiriTerbuka(true)}
+          aria-label="Buka panel blok"
+          title="Tambah dan atur blok"
+          className="rounded-full border border-slate-200 px-3 py-1.5 text-sm font-bold text-slate-700 md:hidden"
+        >
+          ☰ Blok
+        </button>
+        <div className="hidden items-baseline gap-2 md:flex">
           <span className="text-xl font-extrabold text-[#6366F1]">
             RakitWeb
           </span>
@@ -2132,21 +2188,22 @@ export default function App() {
             window.history.replaceState(null, "", "#/");
             setTampilan("dashboard");
           }}
+          aria-label="Kembali ke Dashboard"
           className="rounded-full border border-slate-200 px-3 py-1 text-sm font-medium text-slate-600 transition hover:border-[#6366F1] hover:text-[#6366F1]"
         >
-          ← Dashboard
+          ←<span className="hidden md:inline"> Dashboard</span>
         </button>
         <input
           value={proyekAktif.nama}
           onChange={(e) => gantiNamaProyek(e.target.value)}
           aria-label="Nama proyek"
           title="Nama proyek (bisa diganti)"
-          className="w-48 rounded-lg border border-transparent px-2 py-1 text-sm font-semibold text-slate-700 outline-none transition hover:border-slate-200 focus:border-[#6366F1] focus:ring-2 focus:ring-indigo-100"
+          className="hidden w-48 rounded-lg border border-transparent md:block px-2 py-1 text-sm font-semibold text-slate-700 outline-none transition hover:border-slate-200 focus:border-[#6366F1] focus:ring-2 focus:ring-indigo-100"
         />
         <span
           role="status"
           title="Perubahan tersimpan otomatis di browser ini"
-          className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
+          className={`shrink-0 rounded-full px-2 py-1 text-[11px] font-semibold md:px-2.5 md:text-xs ${
             galatSimpan
               ? "bg-red-50 text-red-600"
               : statusSimpan === "menyimpan"
@@ -2194,7 +2251,7 @@ export default function App() {
             title="Urungkan perubahan terakhir (Ctrl+Z)"
             className="rounded-full border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-600 transition hover:border-[#6366F1] hover:text-[#6366F1] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            ↩ Undo
+            ↩<span className="hidden md:inline"> Undo</span>
           </button>
           <button
             onClick={redo}
@@ -2202,7 +2259,7 @@ export default function App() {
             title="Ulangi perubahan yang diurungkan (Ctrl+Shift+Z)"
             className="rounded-full border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-600 transition hover:border-[#6366F1] hover:text-[#6366F1] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            ↪ Redo
+            ↪<span className="hidden md:inline"> Redo</span>
           </button>
         </div>
         <button
@@ -2210,7 +2267,7 @@ export default function App() {
           title="Lihat halaman seperti pengunjung melihatnya, layar penuh"
           className="rounded-full border border-[#6366F1] px-4 py-1.5 text-sm font-bold text-[#6366F1] transition hover:bg-indigo-50"
         >
-          👁 Pratinjau
+          👁<span className="hidden md:inline"> Pratinjau</span>
         </button>
         <button
           onClick={eksporHtml}
@@ -2218,14 +2275,36 @@ export default function App() {
           title="Unduh halaman ini sebagai satu file HTML mandiri"
           className="rounded-full bg-[#F59E0B] px-4 py-1.5 text-sm font-bold text-slate-900 transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Ekspor HTML
+          Ekspor<span className="hidden md:inline"> HTML</span>
         </button>
       </header>
 
       {bannerStatus}
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        {/* ── Panel kiri: daftar blok + susunan halaman ──────────── */}
-        <aside className="flex h-full min-h-0 w-72 shrink-0 flex-col overflow-y-auto border-r border-slate-200 bg-white">
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+        {panelKiriTerbuka && (
+          <button
+            aria-label="Tutup panel blok"
+            onClick={() => setPanelKiriTerbuka(false)}
+            className="absolute inset-0 z-30 bg-slate-900/40 md:hidden"
+          />
+        )}
+        {/* ── Panel kiri: daftar blok + susunan halaman.
+            Di HP menjadi laci geser dari kiri yang dapat disembunyikan. */}
+        <aside
+          className={`absolute inset-y-0 left-0 z-40 flex h-full min-h-0 w-72 max-w-[85vw] shrink-0 flex-col overflow-y-auto border-r border-slate-200 bg-white shadow-2xl transition-transform duration-300 md:static md:z-auto md:max-w-none md:translate-x-0 md:shadow-none ${
+            panelKiriTerbuka ? "translate-x-0" : "-translate-x-full"
+          }`}
+        >
+          <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-3 py-2 md:hidden">
+            <span className="text-sm font-bold text-slate-700">Blok &amp; Susunan</span>
+            <button
+              onClick={() => setPanelKiriTerbuka(false)}
+              aria-label="Sembunyikan panel blok"
+              className="rounded-full border border-slate-200 px-3 py-1 text-sm font-semibold text-slate-600"
+            >
+              ✕ Tutup
+            </button>
+          </div>
           <section className="shrink-0 border-b border-slate-100 p-3">
             <h2 className="mb-2 text-xs font-bold tracking-wide text-slate-500 uppercase">
               Tambah Blok
@@ -2250,7 +2329,7 @@ export default function App() {
                   label={label}
                   ikon={ikon}
                   deskripsi={deskripsi}
-                  onKlik={() => tambahBlok(jenis)}
+                  onKlik={() => { tambahBlok(jenis); setPanelKiriTerbuka(false); }}
                 />
               ))}
             </div>
@@ -2290,7 +2369,7 @@ export default function App() {
                       terpilih={b.id === idTerpilih}
                       pertama={i === 0}
                       terakhir={i === daftarBlok.length - 1}
-                      onPilih={() => setIdTerpilih(b.id)}
+                      onPilih={() => { setIdTerpilih(b.id); setPanelKiriTerbuka(false); }}
                       onGeser={(arah) => geserBlok(b.id, arah)}
                       onDuplikat={() => duplikatBlok(b.id)}
                       onHapus={() => hapusBlok(b.id)}
@@ -2346,6 +2425,7 @@ export default function App() {
                 const elemenEdit = target.closest<HTMLElement>(
                   "[data-rw-edit]",
                 );
+                if (elemenEdit) abaikanSheet.current = true;
                 if (!elemenEdit || !tujuan) return;
                 // Tautan di kanvas tidak boleh menavigasi saat disunting.
                 e.preventDefault();
@@ -2446,8 +2526,44 @@ export default function App() {
           </div>
         </KanvasJatuhan>
 
-        {/* ── Panel kanan: pengaturan blok terpilih ──────────────── */}
-        <aside className="h-full min-h-0 w-72 shrink-0 overflow-y-auto border-l border-slate-200 bg-white p-4">
+        {/* ── Panel kanan: pengaturan blok terpilih.
+            Di HP menjadi lembar bawah yang naik saat blok dipilih. */}
+        <aside
+          style={
+            geserSheet > 0
+              ? { transform: `translateY(${geserSheet}px)` }
+              : undefined
+          }
+          className={`absolute inset-x-0 bottom-0 z-40 max-h-[62dvh] w-full shrink-0 overflow-y-auto rounded-t-3xl border-t border-slate-200 bg-white p-4 shadow-2xl transition-transform duration-300 md:static md:z-auto md:h-full md:max-h-none md:min-h-0 md:w-72 md:translate-y-0 md:rounded-none md:border-t-0 md:border-l md:shadow-none ${
+            sheetKananTerbuka ? "translate-y-0" : "translate-y-full"
+          }`}
+        >
+          <div
+            className="sticky -top-4 z-20 -mx-4 -mt-4 flex touch-none items-center justify-between bg-white px-4 pt-2 pb-1 md:hidden"
+            onTouchStart={(e) => {
+              awalGeserSheet.current = e.touches[0].clientY;
+            }}
+            onTouchMove={(e) => {
+              if (awalGeserSheet.current === null) return;
+              setGeserSheet(
+                Math.max(0, e.touches[0].clientY - awalGeserSheet.current),
+              );
+            }}
+            onTouchEnd={() => {
+              if (geserSheet > 70) setSheetKananTerbuka(false);
+              setGeserSheet(0);
+              awalGeserSheet.current = null;
+            }}
+          >
+            <span aria-hidden className="mx-auto h-1.5 w-12 rounded-full bg-slate-300" />
+            <button
+              onClick={() => setSheetKananTerbuka(false)}
+              aria-label="Tutup pengaturan blok"
+              className="absolute right-3 rounded-full border border-slate-200 px-2.5 py-0.5 text-sm font-semibold text-slate-600"
+            >
+              ✕
+            </button>
+          </div>
           <div className="sticky -top-4 z-10 -mx-4 -mt-4 border-b border-slate-100 bg-white px-4 pt-4 pb-3">
             <h2 className="mb-2 text-xs font-bold tracking-wide text-slate-500 uppercase">
               Tema Halaman
@@ -2504,6 +2620,14 @@ export default function App() {
           )}
         </aside>
       </div>
+      <button
+        onClick={() => setPanelKiriTerbuka(true)}
+        aria-label="Tambah blok"
+        title="Tambah blok"
+        className="fixed right-5 bottom-5 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-[#6366F1] text-3xl font-light text-white shadow-2xl transition active:scale-95 md:hidden"
+      >
+        +
+      </button>
     </div>
     <DragOverlay
       adjustScale={false}
@@ -3068,7 +3192,7 @@ function KanvasJatuhan({ children }: { children: React.ReactNode }) {
   return (
     <main
       ref={setNodeRef}
-      className={`h-full min-h-0 min-w-0 flex-1 overflow-y-auto p-6 transition ${
+      className={`h-full min-h-0 min-w-0 flex-1 overflow-y-auto p-3 transition md:p-6 ${
         isOver ? "bg-indigo-50/60 ring-2 ring-inset ring-dashed ring-[#6366F1]" : ""
       }`}
     >

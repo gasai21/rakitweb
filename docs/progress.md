@@ -834,3 +834,33 @@ Verifikasi: `npm run build` berhasil (TypeScript strict bersih);
 `dist/` disajikan statis dengan index dan aset .wasm berstatus
 200. Mesin tidak berubah pada batch ini. Verifikasi visual pada
 peramban sungguhan terjadwal pada tahap rilis berikutnya.
+
+## Mode editor HP: laci kiri, lembar bawah, kanvas kosong berpetunjuk
+
+**13 Desember 2026.** Status: Selesai.
+
+- **Kanvas kosong:** halaman tanpa blok ditampilkan sebagai satu
+  kanvas kosong berbatas jelas dengan petunjuk menambah blok
+  pertama, berlaku pada desktop dan HP, menggantikan tampilan
+  kosong tanpa penanda.
+- **Panel kiri pada layar sempit:** panel blok dan susunan menjadi
+  laci geser dari kiri yang dibuka melalui tombol Blok atau tombol
+  tambah melayang, dapat disembunyikan, dan tertutup otomatis
+  setelah blok ditambah, dipilih, atau seretan dimulai agar kanvas
+  terlihat. Pada desktop panel tetap tampil sebagai panel biasa.
+- **Pengaturan blok pada layar sempit:** panel kanan menjadi lembar
+  bawah yang naik saat blok dipilih, dapat ditutup dengan tombol
+  atau geseran ke bawah pada pegangannya. Klik teks untuk menyunting
+  langsung tidak membuka lembar bawah agar kanvas tetap terlihat.
+  Pada desktop panel tetap berada di kanan.
+- **Toolbar HP diringkas:** tombol Blok, kembali, indikator
+  tersimpan, undo/redo, pratinjau, dan ekspor tetap terlihat;
+  nama proyek dan pilihan ukuran pratinjau disembunyikan pada
+  layar sempit. Tombol tambah blok melayang berada di pojok kanan
+  bawah untuk jangkauan ibu jari.
+
+Verifikasi: `npm run build` berhasil (TypeScript strict bersih);
+`dist/` disajikan statis dengan index dan aset .wasm berstatus
+200. Mesin tidak berubah pada batch ini. Rasa penggunaan pada
+HP sungguhan diverifikasi pada tahap rilis berikutnya oleh
+pemilik proyek.
