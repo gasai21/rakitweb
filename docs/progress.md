@@ -54,7 +54,61 @@ alat native):
   punya Docker.
 
 Berikutnya: **Tahap 1** — editor drag-and-drop tiga panel + blok
-dasar + pratinjau dari mesin Wasm.
+dasar + pratinjau dari mesin Wasm. *(Selesai 13 Des 2026, lihat di bawah.)*
+
+## Tahap 1 — Editor tiga panel + blok dasar + pratinjau dari mesin
+
+**13 Desember 2026.** Editor beneran menggantikan halaman bukti
+Tahap 0, sesuai desain (indigo `#6366F1`, aksen kuning `#F59E0B`,
+Plus Jakarta Sans):
+
+- **Toolbar atas:** nama RakitWeb + badge "Ditenagai WebAssembly",
+  nama proyek contoh "Portofolio Xenoo", toggle pratinjau
+  HP (390px) / Tablet (768px) / Desktop, tombol "Ekspor HTML"
+  (nonaktif, ditandai menyusul Tahap 3).
+- **Panel kiri:** tambah blok Hero, Teks, Tombol, Baris/Kolom
+  (2 kolom), Kartu, Footer dengan klik; daftar "Susunan Halaman"
+  untuk memilih blok serta tombol naik/turun/hapus.
+  *Drag-and-drop penuh (dnd-kit) belum — menyusul.*
+- **Kanvas tengah:** pratinjau dirender mesin Rust/Wasm
+  (`render()`), satu panggilan JSON per perubahan dokumen.
+  Halaman contoh awal: hero gradasi + parallax, teks, baris 60:40,
+  tiga kartu proyek sejajar, tombol, footer.
+- **Panel kanan:** edit isi teks blok terpilih (nama/peran/tombol
+  hero, isi teks, label+tautan tombol, judul+deskripsi kartu, teks
+  footer, rasio + isi kolom baris), background warna (8 swatch) dan
+  gradasi (4 preset), toggle parallax + kecepatan.
+  *Parallax baru tersimpan di data dan keluar sebagai atribut
+  `data-parallax` — efek visualnya tahap polish.*
+- **Mesin (`crates/engine`):** blok Kartu (`proyek`) dan Footer
+  baru, background warna/gradasi/gambar untuk semua blok (warna
+  divalidasi hex, URL gambar hanya http(s) aman), teks tetap
+  selalu di-escape. Definisi blok di `packages/shared` tidak
+  berubah bentuk — editor sekarang benar-benar mengimpornya
+  (`@rakitweb/shared`).
+- Blok bersarang di dalam kolom (mis. kartu di baris 3 kolom contoh)
+  belum bisa dipilih/diedit langsung dari panel; baris berkolom teks
+  bisa diedit isinya.
+
+Verifikasi (13 Des 2026, VM yang sama — Docker tetap tidak tersedia
+di sini):
+
+- `cargo test`: **6/6 lulus** (3 lama + kartu/footer, gradasi +
+  parallax, warna jahat ditolak). `cargo fmt` tidak terpasang di
+  toolchain VM ini, jadi format dicek manual.
+- `wasm-pack build --target web --release`: **berhasil**, modul
+  276 KB (gzip ±69 KB).
+- Mesin dijalankan di Node dengan dokumen contoh: gradasi hero,
+  `data-parallax="pelan"`, kartu, dan footer semua keluar benar.
+- `npm install && npm run build`: **berhasil** (TypeScript strict
+  bersih). `dist/` disajikan statis: index **200**, aset .wasm
+  **200** (276.388 byte).
+- Belum terverifikasi: tampilan visual editor di browser,
+  `docker compose up` / `docker build` (Docker tidak ada di VM ini).
+
+Berikutnya: **Tahap 2** — tema siap pakai, simpan otomatis
+(IndexedDB), dashboard proyek. Drag-and-drop penuh bisa menyusul
+kapan pun sebelum/selama tahap itu.
 
 ## Tahap berikutnya (rencana)
 
