@@ -954,3 +954,24 @@ ekspor; `wasm-pack build` dan `npm run build` berhasil;
 `dist/` disajikan statis dengan index dan aset .wasm berstatus
 200. Tampilan pada HP sungguhan diverifikasi pada tahap rilis
 berikutnya oleh pemilik proyek.
+
+## Kanvas kosong setinggi penuh satu halaman
+
+**13 Desember 2026.** Status: Selesai.
+
+- **Penyebab:** kanvas editor belum memiliki tampilan khusus
+  untuk halaman tanpa blok, sehingga hasil render dokumen kosong
+  tampil sebagai strip tipis di atas ruang kosong.
+- **Perbaikan:** halaman tanpa blok kini menampilkan satu kanvas
+  kosong setinggi penuh area editor (tinggi minimum eksplisit
+  setara viewport editor), berbatas putus-putus jelas, dengan
+  petunjuk dan tombol "Tambah Blok Pertama" di tengah. Berlaku
+  pada HP dan desktop serta seluruh ukuran tampilan kanvas
+  (HP/Tablet/Desktop); tampilan kosong pada pratinjau penuh
+  diselaraskan tingginya. Setelah blok pertama ditambah, kanvas
+  kembali menampilkan hasil render seperti biasa.
+
+Verifikasi: `npm run build` berhasil; `dist/` disajikan statis
+dengan index dan aset .wasm berstatus 200. Mesin tidak berubah
+pada batch ini. Tampilan pada HP sungguhan diverifikasi pada
+tahap rilis berikutnya oleh pemilik proyek.

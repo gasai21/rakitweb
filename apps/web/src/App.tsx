@@ -2124,7 +2124,7 @@ export default function App() {
             </p>
           ) : daftarBlok.length === 0 ? (
             <div
-              className="mx-auto flex min-h-[60dvh] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-indigo-300 bg-white px-6 py-16 text-center shadow-sm transition-[max-width] duration-300"
+              className="mx-auto flex min-h-[calc(100dvh-10rem)] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-indigo-300 bg-white px-6 py-16 text-center shadow-sm transition-[max-width] duration-300"
               style={{ maxWidth: LEBAR_PRATINJAU[ukuran] }}
             >
               <span aria-hidden className="text-5xl">🧩</span>
@@ -2494,11 +2494,38 @@ export default function App() {
 
         {/* ── Kanvas tengah: pratinjau dari mesin Wasm ───────────── */}
         <KanvasJatuhan>
-          <div ref={refBungkusKanvas} className="relative">
+          <div
+            ref={refBungkusKanvas}
+            className={`relative ${daftarBlok.length === 0 ? "h-full" : ""}`}
+          >
           {galat ? (
             <p className="mx-auto max-w-xl rounded-xl bg-red-50 p-4 text-red-700">
               Editor gagal disiapkan: {galat}
             </p>
+          ) : daftarBlok.length === 0 ? (
+            <div
+              className="mx-auto flex h-full min-h-[calc(100dvh-8rem)] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-indigo-300 bg-white px-6 py-16 text-center shadow-sm transition-[max-width] duration-300"
+              style={{ maxWidth: LEBAR_PRATINJAU[ukuran] }}
+            >
+              <span aria-hidden className="text-5xl">🧩</span>
+              <h2 className="mt-4 text-xl font-extrabold text-slate-800">
+                Kanvas kosong Anda siap diisi
+              </h2>
+              <p className="mt-2 max-w-sm text-sm leading-relaxed text-slate-500">
+                Halaman ini belum memiliki blok. Tambahkan blok pertama
+                untuk mulai menyusun halaman — misalnya Hero sebagai
+                sambutan, atau Navbar sebagai menu atas.
+              </p>
+              <button
+                onClick={() => tambahBlok("hero")}
+                className="mt-6 rounded-full bg-[#6366F1] px-6 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-indigo-500"
+              >
+                + Tambah Blok Pertama
+              </button>
+              <p className="mt-4 text-sm font-medium text-slate-500">
+                Atau pilih blok lain dari panel blok.
+              </p>
+            </div>
           ) : (
             <div
               ref={refPratinjau}
