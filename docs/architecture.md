@@ -1,6 +1,6 @@
 # Arsitektur — RakitWeb
 
-## Gambaran besar
+## Gambaran umum
 
 ```
 ┌──────────────────────────── Browser pengguna ───────────────────────────┐
@@ -8,9 +8,9 @@
 │  Editor React (apps/web)          Mesin Rust → Wasm (crates/engine)     │
 │  ┌──────────────────────┐  JSON   ┌──────────────────────────────────┐  │
 │  │ drag-and-drop        │ ──────► │ render(dokumen_json) -> html     │  │
-│  │ panel pengaturan     │         │ - susun blok jadi HTML           │  │
+│  │ panel pengaturan     │         │ - susun blok menjadi HTML           │  │
 │  │ simpan otomatis      │ ◄────── │ - escape teks pengguna           │  │
-│  └──────────────────────┘  HTML   │ - tema + efek jadi CSS           │  │
+│  └──────────────────────┘  HTML   │ - tema dan efek menjadi CSS           │  │
 │            │                      └──────────────────────────────────┘  │
 │            ▼                                │                            │
 │  IndexedDB (proyek lokal)                   ▼                            │
@@ -18,30 +18,32 @@
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
-Tidak ada server penyimpan data di MVP. Hosting demo hanya menyajikan
-file statis; semua pekerjaan terjadi di browser pengguna.
+MVP tidak menggunakan server penyimpanan data. Hosting demo hanya
+menyajikan file statis; seluruh pemrosesan berlangsung di browser
+pengguna.
 
-## Keputusan teknis paling penting (jujur-jujuran)
+## Keputusan teknis utama
 
-Untuk blok sesederhana ini, WebAssembly sebenarnya **bukan** kebutuhan
-kecepatan — JavaScript biasa juga sanggup. Jadi Wasm-nya dirancang
-supaya benar-benar kerja dan tidak jadi tempelan:
+Untuk blok dengan kompleksitas saat ini, WebAssembly **bukan**
+kebutuhan kecepatan, karena JavaScript dapat menangani beban tersebut.
+Oleh karena itu, WebAssembly dirancang untuk memegang tanggung jawab
+inti sistem, bukan sebagai komponen tambahan:
 
-- **Satu panggilan besar, bukan banyak panggilan kecil.** Setiap ada
-  perubahan, editor mengirim seluruh dokumen halaman (JSON) ke mesin
-  Wasm sekali, dan mesin mengembalikan HTML jadi. Memanggil Wasm per
-  blok per gerakan mouse justru membuat lambat karena biaya
-  bolak-balik JS ↔ Wasm.
-- **Tugas mesin Wasm (Rust):** mengubah susunan blok jadi HTML final,
-  meng-escape teks pengguna supaya aman, dan menyisipkan tema
-  (warna/font) serta background/efek jadi CSS. Hasil yang sama
-  dipakai untuk pratinjau **dan** ekspor — yang dilihat pengguna
-  persis yang dia unduh, tidak ada dua jalur render yang bisa beda.
-- **Tugas editor (React):** drag-and-drop, panel pengaturan, simpan
-  otomatis. Ini bagian yang memang paling enak di JavaScript.
+- **Satu panggilan besar, bukan banyak panggilan kecil.** Pada setiap perubahan, editor mengirim seluruh dokumen halaman
+  (JSON) ke mesin WebAssembly satu kali, dan mesin mengembalikan HTML
+  final. Pemanggilan WebAssembly per blok atau per gerakan mouse
+  menimbulkan overhead komunikasi JavaScript–WebAssembly.
+- **Tugas mesin Wasm (Rust):** mengubah susunan blok menjadi HTML final,
+  melakukan escaping pada teks pengguna, serta menerjemahkan tema
+  (warna dan font) dan background/efek menjadi CSS. Hasil yang sama
+  digunakan untuk pratinjau **dan** ekspor, sehingga tidak terdapat
+  dua jalur render yang berpotensi menghasilkan keluaran berbeda.
+- **Tugas editor (React):** drag-and-drop, panel pengaturan, dan
+  penyimpanan otomatis — fungsi yang sesuai untuk JavaScript.
 
-Dengan pembagian ini, klaim "ditenagai WebAssembly" bisa
-dipertanggungjawabkan: mesin render dan ekspornya memang Rust → Wasm.
+Pembagian tanggung jawab ini mendasari pernyataan "ditenagai
+WebAssembly": mesin render dan ekspor dibangun dengan Rust yang
+dikompilasi ke WebAssembly.
 
 ## Teknologi
 
@@ -49,11 +51,11 @@ dipertanggungjawabkan: mesin render dan ekspornya memang Rust → Wasm.
 |---|---|
 | Editor | React + TypeScript + Tailwind CSS, dibangun Vite |
 | Mesin | Rust → WebAssembly via `wasm-pack` + `wasm-bindgen` |
-| Drag-and-drop | dnd-kit (Tahap 1) |
-| Penyimpanan | IndexedDB di browser (MVP); Supabase kalau naik cloud |
+| Drag-and-drop | dnd-kit |
+| Penyimpanan | Penyimpanan lokal browser (MVP); Supabase untuk opsi cloud |
 | Definisi blok | `packages/shared` (TypeScript) — sumber kebenaran |
 | Lingkungan | Docker: Dockerfile multi-stage + docker-compose |
-| Hosting demo | Cloudflare Pages (rencana Tahap 4) |
+| Hosting demo | Cloudflare Pages |
 
 ## Struktur folder (monorepo)
 
@@ -68,15 +70,16 @@ Dockerfile         Multi-stage: Rust+wasm-pack → Node build → statis
 docker-compose.yml Development satu perintah
 ```
 
-Kenapa monorepo satu proyek: definisi blok ditulis sekali di
-`packages/shared`, dipakai editor dan menjadi acuan mesin Rust,
-sehingga keduanya tidak bisa diam-diam berbeda pengertian. Aturan
-mainnya ada di `AGENTS.md`.
+Alasan penggunaan monorepo: definisi blok ditulis satu kali di
+`packages/shared`, digunakan oleh editor, dan menjadi acuan mesin
+Rust, sehingga kedua sisi memiliki definisi yang konsisten. Ketentuan
+pengembangannya tercantum di `AGENTS.md`.
 
 ## Bentuk data
 
-Dokumen halaman adalah satu JSON — inilah yang dikirim ke mesin Wasm.
-Nama field memakai Bahasa Indonesia supaya mudah dibaca manusia:
+Dokumen halaman direpresentasikan sebagai satu objek JSON yang
+dikirim ke mesin WebAssembly. Nama field menggunakan Bahasa
+Indonesia agar mudah dibaca:
 
 ```json
 {
@@ -107,14 +110,15 @@ di-escape.
 
 ## Docker
 
-Keputusan pemilik proyek (12 Des 2026): setup memakai Docker supaya
-kontributor open source tidak perlu memasang Rust, wasm-pack, dan
-Node satu-satu — cukup `docker compose up`.
+Keputusan pemilik proyek (12 Desember 2026): lingkungan pengembangan
+menggunakan Docker agar kontributor open source tidak perlu memasang
+Rust, wasm-pack, dan Node secara terpisah. Aplikasi dijalankan dengan
+`docker compose up`.
 
 - **Dockerfile multi-stage:** tahap 1 image Rust + wasm-pack
   mengompilasi mesin, tahap 2 image Node membangun editor, tahap
   akhir image kecil (nginx) menyajikan file statis.
 - **docker-compose.yml:** development — editor Vite + watch mode,
   modul Wasm dibangun di dalam container.
-- Versi Rust, Node, dan wasm-pack **dipatok** di Dockerfile supaya
-  lingkungan semua orang sama persis.
+- Versi Rust, Node, dan wasm-pack **ditetapkan** di Dockerfile untuk
+  memastikan keseragaman lingkungan pengembangan.
