@@ -249,6 +249,29 @@ Berikutnya: edit blok bersarang di kolom, blok Gambar/Galeri,
 pindah penyimpanan ke IndexedDB, lalu Tahap 5 publish demo.
 Publish langsung dari aplikasi dan login/cloud di luar MVP.
 
+## Persiapan deploy — Cloudflare Pages lewat GitHub Actions
+
+**13 Desember 2026.** Jalur deploy disiapkan (belum deploy sungguhan):
+
+- `.github/workflows/deploy.yml`: setiap push ke `main` (atau
+  dijalankan manual), GitHub Actions membangun RakitWeb — Rust 1.85 +
+  target `wasm32-unknown-unknown`, wasm-pack 0.13.1 (versi sama
+  seperti `Dockerfile`), build mesin ke `apps/web/src/wasm`, Node 22,
+  `npm ci && npm run build` di `apps/web` — lalu deploy
+  `apps/web/dist` ke Cloudflare Pages pakai `cloudflare/wrangler-action`
+  dengan secrets `CLOUDFLARE_API_TOKEN` dan `CLOUDFLARE_ACCOUNT_ID`,
+  proyek Pages `rakitweb`.
+- Kenapa tidak build langsung di Cloudflare Pages: image build
+  bawaannya tidak menyediakan Rust/wasm-pack.
+- `wrangler.toml` minimal di root (nama proyek + folder output).
+- README diperbarui: status Tahap 4 + bagian Deploy.
+
+Verifikasi lokal: YAML workflow ter-parse valid dan
+`npm run build` di `apps/web` tetap bersih. Belum terverifikasi:
+workflow-nya sendiri di GitHub Actions dan deploy pertamanya —
+menunggu pemilik proyek membuat proyek Pages `rakitweb` di Cloudflare
+dan memasang kedua secrets di GitHub.
+
 ## Tahap berikutnya (rencana)
 
 - **Tahap 1** — editor + blok dasar + baris/kolom + pratinjau. ✅
@@ -258,3 +281,5 @@ Publish langsung dari aplikasi dan login/cloud di luar MVP.
   template, tema siap pakai. ✅ (Edit blok bersarang di kolom,
   blok Gambar/Galeri, dan IndexedDB menyusul.)
 - **Tahap 5** — publish demo ke Cloudflare Pages + dokumentasi.
+  *(Persiapan selesai 13 Des 2026: workflow GitHub Actions +
+  wrangler.toml; deploy pertama menunggu proyek Pages + secrets.)*

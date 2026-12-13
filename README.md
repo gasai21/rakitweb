@@ -15,11 +15,11 @@ perangkatmu.
 
 ## Status
 
-**Tahap 0 — fondasi.** Yang sudah ada: struktur monorepo, fondasi
-Docker, dan bukti pipa Rust → WebAssembly → React (halaman contoh yang
-memanggil fungsi mesin Wasm dan menampilkan HTML hasilnya). Editor
-drag-and-drop-nya menyusul di tahap berikutnya. Catatan progres ada di
-[`docs/progress.md`](docs/progress.md).
+**Tahap 4 — MVP lengkap.** Dashboard multi-proyek, galeri template,
+editor drag-and-drop tiga panel, tema siap pakai, autosave di browser,
+ekspor HTML satu file, dan efek parallax — semuanya sudah jalan,
+pratinjau dan ekspor dirender mesin Rust/Wasm yang sama. Catatan
+progres ada di [`docs/progress.md`](docs/progress.md).
 
 ## Cara menjalankan
 
@@ -39,6 +39,23 @@ docker run --rm -p 8080:80 rakitweb
 ```
 
 Lalu buka http://localhost:8080
+
+## Deploy
+
+Demo publiknya di-hosting di **Cloudflare Pages**, di-deploy otomatis
+setiap push ke `main` lewat GitHub Actions
+([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)).
+Actions yang membangun (Rust + wasm-pack untuk mesin, lalu Node untuk
+editor) karena image build bawaan Cloudflare Pages tidak menyediakan
+Rust/wasm-pack; hasil build `apps/web/dist` lalu di-deploy pakai
+wrangler ke proyek Pages bernama `rakitweb`
+([`wrangler.toml`](wrangler.toml)).
+
+Untuk mengaktifkan deploy di fork/repo sendiri, buat proyek Pages
+bernama `rakitweb` di Cloudflare, lalu pasang dua secrets di GitHub
+(Settings → Secrets and variables → Actions):
+`CLOUDFLARE_API_TOKEN` (token dengan izin Cloudflare Pages: Edit) dan
+`CLOUDFLARE_ACCOUNT_ID`.
 
 ## Struktur proyek
 

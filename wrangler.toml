@@ -1,0 +1,7 @@
+# Konfigurasi Cloudflare Pages untuk RakitWeb.
+# Deploy-nya lewat GitHub Actions (.github/workflows/deploy.yml)
+# karena build butuh Rust + wasm-pack; file ini hanya menamai proyek
+# Pages dan menunjuk folder hasil build.
+name = "rakitweb"
+pages_build_output_dir = "apps/web/dist"
+compatibility_date = "2025-06-01"
