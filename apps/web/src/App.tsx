@@ -27,6 +27,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import init, { ekspor, render } from "./wasm/rakitweb_engine.js";
+import { aturLebarKolomPersen, PERSEN_KOLOM_MINIMUM } from "@rakitweb/shared";
 import type {
   Background,
   Blok,
@@ -3442,9 +3443,12 @@ function PengaturanBaris({
       onUbah({ ...blok, kolom: blok.kolom.slice(0, jumlah) });
       return;
     }
+    const rataRata =
+      blok.kolom.reduce((total, k) => total + k.lebar, 0) /
+      Math.max(1, blok.kolom.length);
     const tambahan = Array.from(
       { length: jumlah - blok.kolom.length },
-      () => ({ lebar: 50, blok: [] as Blok[] }),
+      () => ({ lebar: rataRata, blok: [] as Blok[] }),
     );
     onUbah({ ...blok, kolom: [...blok.kolom, ...tambahan] });
   }
@@ -3452,7 +3456,10 @@ function PengaturanBaris({
   function samakanLebar() {
     onUbah({
       ...blok,
-      kolom: blok.kolom.map((k) => ({ ...k, lebar: 50 })),
+      kolom: blok.kolom.map((k) => ({
+        ...k,
+        lebar: 100 / blok.kolom.length,
+      })),
     });
   }
 
@@ -3528,32 +3535,55 @@ function PengaturanBaris({
             </span>
           </summary>
           <div className="mt-3">
-          <label className="mb-3 block text-xs text-slate-500">
-            Lebar kolom ini: sekitar{" "}
-            {Math.round(
-              (kolom.lebar /
-                blok.kolom.reduce((total, k) => total + k.lebar, 0)) *
-                100,
-            )}
-            % dari baris. Geser ke kanan agar kolom ini lebih lebar
-            dibanding kolom lain.
-            <input
-              type="range"
-              min={10}
-              max={90}
-              step={5}
-              value={Math.min(90, Math.max(10, kolom.lebar))}
-              onChange={(e) =>
-                onUbah({
-                  ...blok,
-                  kolom: blok.kolom.map((k, j) =>
-                    j === i ? { ...k, lebar: Number(e.target.value) } : k,
-                  ),
-                })
-              }
-              className="w-full accent-[#6366F1]"
-            />
-          </label>
+          {(() => {
+            // Slider dan teks memakai angka yang sama: persentase
+            // lebar kolom terhadap baris (0–100). Posisi thumb =
+            // persentase yang ditampilkan; menggesernya mengubah
+            // kolom ini tepat sebesar angka itu dan kolom lain
+            // menyesuaikan proporsional (minimum 5% per kolom).
+            const totalLebar = blok.kolom.reduce(
+              (total, k) => total + k.lebar,
+              0,
+            );
+            const persen =
+              totalLebar > 0 ? (kolom.lebar / totalLebar) * 100 : 100;
+            const maks =
+              100 - PERSEN_KOLOM_MINIMUM * (blok.kolom.length - 1);
+            return (
+              <label className="mb-3 block text-xs text-slate-500">
+                Lebar kolom ini: {Math.round(persen)}% dari baris.
+                Geser untuk mengubahnya; kolom lain menyesuaikan
+                secara proporsional.
+                <input
+                  type="range"
+                  min={PERSEN_KOLOM_MINIMUM}
+                  max={maks}
+                  step={1}
+                  value={Math.min(maks, Math.max(PERSEN_KOLOM_MINIMUM, Math.round(persen)))}
+                  aria-label={`Lebar kolom ${i + 1} dalam persen`}
+                  onChange={(e) => {
+                    const persenBaru = aturLebarKolomPersen(
+                      blok.kolom.map((k) => k.lebar),
+                      i,
+                      Number(e.target.value),
+                    );
+                    onUbah({
+                      ...blok,
+                      kolom: blok.kolom.map((k, j) => ({
+                        ...k,
+                        lebar: persenBaru[j],
+                      })),
+                    });
+                  }}
+                  className="w-full accent-[#6366F1]"
+                />
+                <span className="flex justify-between text-[10px] text-slate-400">
+                  <span>{PERSEN_KOLOM_MINIMUM}%</span>
+                  <span>{maks}%</span>
+                </span>
+              </label>
+            );
+          })()}
           {kolom.blok.length === 0 && (
             <p className="mb-2 text-sm text-slate-400">
               Kolom kosong — tambahkan blok anak di bawah ini.

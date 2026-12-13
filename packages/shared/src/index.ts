@@ -191,3 +191,68 @@ export interface Dokumen {
   tema: Tema;
   blok: Blok[];
 }
+
+/** Persentase lebar minimum satu kolom Baris agar tidak hilang. */
+export const PERSEN_KOLOM_MINIMUM = 5;
+
+/**
+ * Atur lebar satu kolom Baris sebagai persentase jujur 0–100 dari
+ * baris. Nilai masukan adalah bobot relatif lama (mis. 1/1/1/1 atau
+ * 60/40); hasil selalu berupa persentase yang jumlahnya 100, kolom
+ * terpilih tepat sebesar `persenBaru` (dibatasi minimum
+ * PERSEN_KOLOM_MINIMUM dan maksimum agar kolom lain tetap terlihat),
+ * dan kolom lain menyesuaikan proporsional terhadap porsi sebelumnya.
+ */
+export function aturLebarKolomPersen(
+  lebar: number[],
+  indeks: number,
+  persenBaru: number,
+): number[] {
+  const n = lebar.length;
+  if (n === 0 || indeks < 0 || indeks >= n) return [...lebar];
+  if (n === 1) return [100];
+  const min = PERSEN_KOLOM_MINIMUM;
+  const target = Math.min(
+    100 - min * (n - 1),
+    Math.max(min, persenBaru),
+  );
+  const totalLama = lebar.reduce((t, v) => t + Math.max(0, v), 0) || n;
+  const porsiLama = lebar.map((v) => (Math.max(0, v) / totalLama) * 100);
+  const sisa = 100 - target;
+  const hasil = new Array<number>(n).fill(0);
+  hasil[indeks] = target;
+  // Water-filling: kolom lain diskalakan proporsional; yang jatuh di
+  // bawah minimum dikunci pada minimum, sisanya dibagi ulang.
+  let bebas = lebar.map((_, i) => i).filter((i) => i !== indeks);
+  let sisaBebas = sisa;
+  while (bebas.length > 0) {
+    const totalBebas = bebas.reduce((t, i) => t + porsiLama[i], 0);
+    const calon = bebas.map((i) =>
+      totalBebas > 0
+        ? (porsiLama[i] / totalBebas) * sisaBebas
+        : sisaBebas / bebas.length,
+    );
+    const terkunci = bebas.filter((_, j) => calon[j] < min);
+    if (terkunci.length === 0) {
+      bebas.forEach((i, j) => (hasil[i] = calon[j]));
+      break;
+    }
+    for (const i of terkunci) {
+      hasil[i] = min;
+      sisaBebas -= min;
+    }
+    bebas = bebas.filter((i) => !terkunci.includes(i));
+  }
+  // Bulatkan 1 desimal; koreksi selisih jumlah pada kolom terbesar
+  // selain target agar total tepat 100 dan target tidak berubah.
+  const bulat = hasil.map((v) => Math.round(v * 10) / 10);
+  const selisih = Math.round((100 - bulat.reduce((t, v) => t + v, 0)) * 10) / 10;
+  if (selisih !== 0) {
+    let terbesar = -1;
+    bulat.forEach((v, i) => {
+      if (i !== indeks && (terbesar < 0 || v > bulat[terbesar])) terbesar = i;
+    });
+    if (terbesar >= 0) bulat[terbesar] = Math.round((bulat[terbesar] + selisih) * 10) / 10;
+  }
+  return bulat;
+}

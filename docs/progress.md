@@ -761,3 +761,27 @@ dan aset .wasm berstatus 200. Seluruh temuan uji kegunaan
 13 Desember 2026 telah ditangani; verifikasi visual dan rasa
 seret pada peramban sungguhan terjadwal pada tahap rilis
 berikutnya.
+
+## Perbaikan slider lebar kolom Baris
+
+**13 Desember 2026.** Status: Selesai.
+
+- Penggeser lebar kolom sebelumnya memakai nilai bobot relatif
+  mentah (mis. 50) sementara teks menampilkan porsi persentase
+  terhadap baris (mis. 25% pada empat kolom sama lebar), sehingga
+  posisi penggeser tidak selaras dengan angka yang ditampilkan.
+- Penggeser kini berperilaku sebagai persentase jujur 0–100:
+  posisi penggeser sama dengan persentase yang ditampilkan,
+  menggesernya menetapkan lebar kolom tepat sebesar angka
+  tersebut, dan kolom lain menyesuaikan secara proporsional.
+  Setiap kolom dibatasi minimum 5% agar tidak hilang; maksimum
+  satu kolom adalah 100% dikurangi minimum kolom lainnya.
+  Pemetaan dihitung oleh fungsi bersama
+  `aturLebarKolomPersen` di `packages/shared` dan total
+  persentase selalu 100.
+
+Verifikasi: pemetaan persentase diuji pada sembilan kasus
+(termasuk batas minimum/maksimum dan bobot lama 1/1/1/1 serta
+60/40) dan seluruhnya lulus; `cargo test` 18/18 lulus;
+`npm run build` berhasil; `dist/` disajikan statis dengan index
+dan aset .wasm berstatus 200.
