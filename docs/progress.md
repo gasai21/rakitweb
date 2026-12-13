@@ -432,3 +432,14 @@ eksplisit, batasan dinyatakan sebagai cakupan, dan verifikasi
 lanjutan dinyatakan beserta tahap pelaksanaannya. Perubahan ini
 bersifat editorial dan tidak mengubah fakta, angka pengujian, maupun
 status penyelesaian setiap tahap.
+
+## Perbaikan — Tata letak panel editor
+
+**13 Desember 2026.** Status: Selesai. Panel kiri editor disusun ulang
+sebagai kolom flex dengan area daftar susunan halaman yang dapat
+di-scroll secara mandiri (`overflow-y: auto`, `min-height: 0`), dan
+keterangan status penyimpanan, tombol atur ulang, serta versi mesin
+ditempatkan sebagai elemen statis di bagian bawah panel. Perbaikan ini
+mengatasi tumpang tindih teks keterangan panel dengan daftar blok pada
+susunan halaman yang panjang. Panel kanan dan kanvas tengah diperiksa
+dan tidak ditemukan pola tumpang tindih serupa.

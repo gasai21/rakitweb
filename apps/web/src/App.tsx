@@ -1376,8 +1376,8 @@ export default function App() {
 
       <div className="flex min-h-0 flex-1">
         {/* ── Panel kiri: daftar blok + susunan halaman ──────────── */}
-        <aside className="flex w-60 shrink-0 flex-col gap-4 overflow-y-auto border-r border-slate-200 bg-white p-3">
-          <section>
+        <aside className="flex min-h-0 w-60 shrink-0 flex-col border-r border-slate-200 bg-white">
+          <section className="min-h-0 shrink overflow-y-auto p-3 pb-0">
             <h2 className="mb-2 text-xs font-bold tracking-wide text-slate-500 uppercase">
               Tambah Blok
             </h2>
@@ -1398,10 +1398,11 @@ export default function App() {
             </p>
           </section>
 
-          <section className="min-h-0">
-            <h2 className="mb-2 text-xs font-bold tracking-wide text-slate-500 uppercase">
+          <section className="flex min-h-0 flex-1 flex-col p-3">
+            <h2 className="mb-2 shrink-0 text-xs font-bold tracking-wide text-slate-500 uppercase">
               Susunan Halaman
             </h2>
+            <div className="min-h-0 flex-1 overflow-y-auto">
             <AreaSusunan kosong={daftarBlok.length === 0}>
               <SortableContext
                 items={daftarBlok.map((b) => idSusunan(b.id))}
@@ -1429,12 +1430,13 @@ export default function App() {
                 </p>
               )}
             </AreaSusunan>
-            <p className="mt-2 text-[11px] leading-snug text-slate-400">
+            </div>
+            <p className="mt-2 shrink-0 text-[11px] leading-snug text-slate-400">
               Seret pegangan ⠿ untuk mengubah urutan blok.
             </p>
           </section>
 
-          <div className="mt-auto text-[11px] text-slate-400">
+          <div className="shrink-0 border-t border-slate-100 p-3 text-[11px] text-slate-400">
             <p>Tersimpan otomatis di browser ini, per proyek.</p>
             <button
               onClick={aturUlangContoh}
