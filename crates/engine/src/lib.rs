@@ -39,7 +39,7 @@ pub fn versi_engine() -> String {
 /// kalau JSON tidak valid, supaya editor tetap bisa menampilkannya.
 #[wasm_bindgen]
 pub fn render(dokumen_json: &str) -> String {
-    match render_dokumen(dokumen_json) {
+    match render_dokumen(dokumen_json, true) {
         Ok(html) => html,
         Err(pesan) => format!(
             "<p style=\"color:#b91c1c\">Dokumen tidak valid: {}</p>",
@@ -70,7 +70,7 @@ pub fn ekspor(dokumen_json: &str) -> String {
             )
         }
     };
-    let isi = render(dokumen_json);
+    let isi = render_dokumen(dokumen_json, false).unwrap_or_default();
     let skrip = if ada_parallax_aktif(&dokumen.blok) {
         format!("\n<script>{}</script>", SKRIP_PARALLAX)
     } else {
@@ -413,7 +413,7 @@ struct KolomFooter {
     isi: Vec<String>,
 }
 
-fn render_dokumen(json: &str) -> Result<String, String> {
+fn render_dokumen(json: &str, editor: bool) -> Result<String, String> {
     let dokumen: Dokumen =
         serde_json::from_str(json).map_err(|e| e.to_string())?;
     let tema = tema_terap(&dokumen.tema);
@@ -441,14 +441,25 @@ fn render_dokumen(json: &str) -> Result<String, String> {
     html.push_str(&format!("<!-- {} -->\n", escape(&dokumen.judul)));
     let mut penanda = 0usize;
     for (indeks, blok) in dokumen.blok.iter().enumerate() {
-        // Penanda indeks agar editor dapat memilih blok dengan
-        // mengklik pratinjau; display:contents tidak mengubah tata
-        // letak, dan penanda yang sama ikut pada file ekspor.
-        html.push_str(&format!(
-            "<div data-rw-indeks=\"{indeks}\" style=\"display:contents\">"
-        ));
-        render_blok(blok, &tema, &mut html, &mut penanda);
-        html.push_str("</div>");
+        // Penanda editor (indeks blok + kolom teks yang dapat
+        // disunting langsung) hanya pada render pratinjau editor;
+        // file ekspor tidak membawa penanda apa pun.
+        if editor {
+            html.push_str(&format!(
+                "<div data-rw-indeks=\"{indeks}\" style=\"display:contents\">"
+            ));
+        }
+        render_blok(
+            blok,
+            &tema,
+            &mut html,
+            &mut penanda,
+            editor,
+            &indeks.to_string(),
+        );
+        if editor {
+            html.push_str("</div>");
+        }
     }
     html.push_str("</section>");
     Ok(html)
@@ -580,7 +591,26 @@ fn elemen_gambar(sumber: &str, alt: &str, gaya: &str) -> String {
     }
 }
 
-fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String, penanda: &mut usize) {
+/// Atribut penanda sunting langsung untuk satu kolom teks, hanya
+/// pada render editor. Jalur berbentuk indeks.field, mis.
+/// "0.nama" atau "3.kolom.1.blok.0.harga" — hanya angka dan titik
+/// dari struktur dokumen, bukan teks pengguna, sehingga aman.
+fn atribut_edit(editor: bool, jalur: &str, field: &str) -> String {
+    if editor {
+        format!(" data-rw-edit=\"{jalur}.{field}\"")
+    } else {
+        String::new()
+    }
+}
+
+fn render_blok(
+    blok: &Blok,
+    tema: &TemaTerap,
+    html: &mut String,
+    penanda: &mut usize,
+    editor: bool,
+    jalur: &str,
+) {
     let warna = &tema.utama;
     match blok {
         Blok::Hero {
@@ -605,14 +635,16 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String, penanda: &mut u
             let font_judul = gaya_font_judul(tema);
             let label_html = match label {
                 Some(l) if !l.is_empty() => format!(
-                    "<p style=\"margin:0 0 12px;font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:{warna_label}\">{}</p>",
+                    "<p{} style=\"margin:0 0 12px;font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:{warna_label}\">{}</p>",
+                    atribut_edit(editor, jalur, "label"),
                     escape(l)
                 ),
                 _ => String::new(),
             };
             let peran_html = match peran {
                 Some(p) if !p.is_empty() => format!(
-                    "<p style=\"margin:14px 0 0;line-height:1.7;opacity:.88;max-width:520px\">{}</p>",
+                    "<p{} style=\"margin:14px 0 0;line-height:1.7;opacity:.88;max-width:520px\">{}</p>",
+                    atribut_edit(editor, jalur, "peran"),
                     escape(p)
                 ),
                 _ => String::new(),
@@ -628,7 +660,8 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String, penanda: &mut u
                         (tema.aksen.as_str(), "#111827")
                     };
                     format!(
-                        "<p style=\"margin:24px 0 0\"><span style=\"background:{bg_tombol};color:{teks_tombol};padding:12px 26px;border-radius:999px;font-weight:700;display:inline-block\">{}</span></p>",
+                        "<p style=\"margin:24px 0 0\"><span{} style=\"background:{bg_tombol};color:{teks_tombol};padding:12px 26px;border-radius:999px;font-weight:700;display:inline-block\">{}</span></p>",
+                        atribut_edit(editor, jalur, "tombol"),
                         escape(t)
                     )
                 }
@@ -642,7 +675,8 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String, penanda: &mut u
                         atribut_parallax(parallax)
                     ));
                     html.push_str(&format!(
-                        "<div style=\"flex:1 1 300px;min-width:min(260px,100%);box-sizing:border-box\">{label_html}<h1 style=\"margin:0;font-size:clamp(30px,7vw,42px);line-height:1.15;{font_judul}\">{}</h1>{peran_html}{tombol_html}</div>",
+                        "<div style=\"flex:1 1 300px;min-width:min(260px,100%);box-sizing:border-box\">{label_html}<h1{} style=\"margin:0;font-size:clamp(30px,7vw,42px);line-height:1.15;{font_judul}\">{}</h1>{peran_html}{tombol_html}</div>",
+                        atribut_edit(editor, jalur, "nama"),
                         escape(nama)
                     ));
                     html.push_str("<div style=\"flex:1 1 300px;min-width:min(260px,100%);box-sizing:border-box\">");
@@ -660,7 +694,8 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String, penanda: &mut u
                     ));
                     html.push_str(&label_html);
                     html.push_str(&format!(
-                        "<h1 style=\"margin:0;font-size:36px;{font_judul}\">{}</h1>",
+                        "<h1{} style=\"margin:0;font-size:36px;{font_judul}\">{}</h1>",
+                        atribut_edit(editor, jalur, "nama"),
                         escape(nama)
                     ));
                     // Peran/tombol versi tengah: batasi lebar peran.
@@ -688,8 +723,9 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String, penanda: &mut u
                     "padding:16px;border-radius:12px;"
                 };
                 html.push_str(&format!(
-                    "<h2{} style=\"{bg}color:{warna_teks};{padding}margin:32px 0 8px;text-align:center;font-size:32px;{}\">{}</h2>",
+                    "<h2{}{} style=\"{bg}color:{warna_teks};{padding}margin:32px 0 8px;text-align:center;font-size:32px;{}\">{}</h2>",
                     atribut_parallax(parallax),
+                    atribut_edit(editor, jalur, "isi"),
                     gaya_font_judul(tema),
                     escape(isi)
                 ));
@@ -700,8 +736,9 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String, penanda: &mut u
                     "padding:16px;border-radius:12px;"
                 };
                 html.push_str(&format!(
-                    "<p{} style=\"{bg}color:{warna_teks};{padding}line-height:1.7;margin:16px 0\">{}</p>",
+                    "<p{}{} style=\"{bg}color:{warna_teks};{padding}line-height:1.7;margin:16px 0\">{}</p>",
                     atribut_parallax(parallax),
+                    atribut_edit(editor, jalur, "isi"),
                     escape(isi)
                 ));
             }
@@ -721,9 +758,10 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String, penanda: &mut u
                 "padding:16px;border-radius:12px;"
             };
             html.push_str(&format!(
-                "<p{} style=\"{bg}{padding}margin:16px 0\"><a href=\"{}\" style=\"background:{warna};color:{teks_tombol};padding:10px 20px;border-radius:999px;text-decoration:none;font-weight:600;display:inline-block\">{}</a></p>",
+                "<p{} style=\"{bg}{padding}margin:16px 0\"><a href=\"{}\"{} style=\"background:{warna};color:{teks_tombol};padding:10px 20px;border-radius:999px;text-decoration:none;font-weight:600;display:inline-block\">{}</a></p>",
                 atribut_parallax(parallax),
                 escape(href),
+                atribut_edit(editor, jalur, "teks"),
                 escape(teks)
             ));
         }
@@ -768,13 +806,15 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String, penanda: &mut u
                 html.push_str("<div style=\"padding:20px\">");
             }
             html.push_str(&format!(
-                "<h3 style=\"margin:0 0 8px;font-size:20px;color:{warna_judul}\">{}</h3>",
+                "<h3{} style=\"margin:0 0 8px;font-size:20px;color:{warna_judul}\">{}</h3>",
+                atribut_edit(editor, jalur, "judul"),
                 escape(judul)
             ));
             if let Some(deskripsi) = deskripsi {
                 if !deskripsi.is_empty() {
                     html.push_str(&format!(
-                        "<p style=\"margin:0;line-height:1.6;color:{warna_deskripsi}\">{}</p>",
+                        "<p{} style=\"margin:0;line-height:1.6;color:{warna_deskripsi}\">{}</p>",
+                        atribut_edit(editor, jalur, "deskripsi"),
                         escape(deskripsi)
                     ));
                 }
@@ -800,8 +840,9 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String, penanda: &mut u
             let bg = gaya_background(background);
             let warna_teks = teks_kontras(background, tema);
             html.push_str(&format!(
-                "<footer{} style=\"{bg}color:{warna_teks};border-top:1px solid #e5e7eb;margin:32px 0 0;padding:20px 16px;text-align:center;opacity:.85;font-size:14px;border-radius:0 0 12px 12px\">{}</footer>",
+                "<footer{}{} style=\"{bg}color:{warna_teks};border-top:1px solid #e5e7eb;margin:32px 0 0;padding:20px 16px;text-align:center;opacity:.85;font-size:14px;border-radius:0 0 12px 12px\">{}</footer>",
                 atribut_parallax(parallax),
+                atribut_edit(editor, jalur, "teks"),
                 escape(teks)
             ));
         }
@@ -835,7 +876,8 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String, penanda: &mut u
                 atribut_parallax(parallax)
             ));
             html.push_str(&format!(
-                "<span style=\"font-size:22px;font-weight:800;color:{warna_logo};{}\">{}</span>",
+                "<span{} style=\"font-size:22px;font-weight:800;color:{warna_logo};{}\">{}</span>",
+                atribut_edit(editor, jalur, "logo"),
                 gaya_font_judul(tema),
                 escape(logo)
             ));
@@ -844,9 +886,10 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String, penanda: &mut u
                  <label for=\"{id_menu}\" class=\"rw-nav-burger\" aria-label=\"Buka menu\">☰</label>\
                  <span class=\"rw-nav-menu\" style=\"margin-left:auto\">"
             ));
-            for item in menu {
+            for (mi, item) in menu.iter().enumerate() {
                 html.push_str(&format!(
-                    "<a href=\"#\" style=\"color:{warna_teks};text-decoration:none;font-weight:600;font-size:15px\">{}</a>",
+                    "<a href=\"#\"{} style=\"color:{warna_teks};text-decoration:none;font-weight:600;font-size:15px\">{}</a>",
+                    atribut_edit(editor, jalur, &format!("menu.{mi}")),
                     escape(item)
                 ));
             }
@@ -878,7 +921,8 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String, penanda: &mut u
             html.push_str(&elemen_gambar(sumber, alt, gaya_gambar));
             if !alt.is_empty() {
                 html.push_str(&format!(
-                    "<figcaption style=\"margin-top:8px;text-align:center;font-size:14px;opacity:.7\">{}</figcaption>",
+                    "<figcaption{} style=\"margin-top:8px;text-align:center;font-size:14px;opacity:.7\">{}</figcaption>",
+                    atribut_edit(editor, jalur, "keterangan"),
                     escape(alt)
                 ));
             }
@@ -924,11 +968,13 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String, penanda: &mut u
             }
             html.push_str("<div style=\"padding:16px\">");
             html.push_str(&format!(
-                "<h3 style=\"margin:0 0 6px;font-size:17px\">{}</h3>",
+                "<h3{} style=\"margin:0 0 6px;font-size:17px\">{}</h3>",
+                atribut_edit(editor, jalur, "nama"),
                 escape(nama)
             ));
             html.push_str(&format!(
-                "<p style=\"margin:0;font-weight:800;color:{warna_harga};font-size:16px\">{}</p>",
+                "<p{} style=\"margin:0;font-weight:800;color:{warna_harga};font-size:16px\">{}</p>",
+                atribut_edit(editor, jalur, "harga"),
                 escape(harga)
             ));
             if let Some(t) = tautan {
@@ -971,14 +1017,16 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String, penanda: &mut u
                 atribut_parallax(parallax)
             ));
             html.push_str(&format!(
-                "<h3 style=\"margin:0;font-size:26px;{}\">{}</h3>",
+                "<h3{} style=\"margin:0;font-size:26px;{}\">{}</h3>",
+                atribut_edit(editor, jalur, "judul"),
                 gaya_font_judul(tema),
                 escape(judul)
             ));
             if let Some(t) = teks {
                 if !t.is_empty() {
                     html.push_str(&format!(
-                        "<p style=\"margin:8px 0 0;line-height:1.6;opacity:.92\">{}</p>",
+                        "<p{} style=\"margin:8px 0 0;line-height:1.6;opacity:.92\">{}</p>",
+                        atribut_edit(editor, jalur, "teks"),
                         escape(t)
                     ));
                 }
@@ -986,8 +1034,9 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String, penanda: &mut u
             if let Some(t) = tombol {
                 if !t.is_empty() {
                     html.push_str(&format!(
-                        "<p style=\"margin:18px 0 0\"><a href=\"{}\" style=\"background:#fff;color:{warna};padding:10px 22px;border-radius:999px;font-weight:700;text-decoration:none;display:inline-block\">{}</a></p>",
+                        "<p style=\"margin:18px 0 0\"><a href=\"{}\"{} style=\"background:#fff;color:{warna};padding:10px 22px;border-radius:999px;font-weight:700;text-decoration:none;display:inline-block\">{}</a></p>",
                         escape(href),
+                        atribut_edit(editor, jalur, "tombol"),
                         escape(t)
                     ));
                 }
@@ -1015,18 +1064,20 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String, penanda: &mut u
             html.push_str(
                 "<div style=\"display:flex;gap:32px;flex-wrap:wrap\">",
             );
-            for k in kolom {
+            for (ki, k) in kolom.iter().enumerate() {
                 html.push_str(
                     "<div style=\"flex:1 1 180px;min-width:min(160px,100%);box-sizing:border-box\">",
                 );
                 html.push_str(&format!(
-                    "<h4 style=\"margin:0 0 14px;font-size:17px;{}\">{}</h4>",
+                    "<h4{} style=\"margin:0 0 14px;font-size:17px;{}\">{}</h4>",
+                    atribut_edit(editor, jalur, &format!("kolom.{ki}.judul")),
                     gaya_font_judul(tema),
                     escape(&k.judul)
                 ));
-                for baris in &k.isi {
+                for (bi, baris) in k.isi.iter().enumerate() {
                     html.push_str(&format!(
-                        "<p style=\"margin:0 0 8px;font-size:14px;line-height:1.6;opacity:.85\">{}</p>",
+                        "<p{} style=\"margin:0 0 8px;font-size:14px;line-height:1.6;opacity:.85\">{}</p>",
+                        atribut_edit(editor, jalur, &format!("kolom.{ki}.isi.{bi}")),
                         escape(baris)
                     ));
                 }
@@ -1036,7 +1087,8 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String, penanda: &mut u
             if let Some(bawah) = teks_bawah {
                 if !bawah.is_empty() {
                     html.push_str(&format!(
-                        "<p style=\"margin:28px 0 0;padding-top:18px;border-top:1px solid rgba(255,255,255,.25);font-size:13px;opacity:.75;text-align:center\">{}</p>",
+                        "<p{} style=\"margin:28px 0 0;padding-top:18px;border-top:1px solid rgba(255,255,255,.25);font-size:13px;opacity:.75;text-align:center\">{}</p>",
+                        atribut_edit(editor, jalur, "teksBawah"),
                         escape(bawah)
                     ));
                 }
@@ -1064,13 +1116,14 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String, penanda: &mut u
                 "<div{} class=\"rw-baris\" style=\"{bg}color:{warna_teks};{padding}display:flex;gap:16px;margin:16px 0;box-sizing:border-box\">",
                 atribut_parallax(parallax)
             ));
-            for k in kolom {
+            for (ki, k) in kolom.iter().enumerate() {
                 let tumbuh = if k.lebar > 0.0 { k.lebar } else { 1.0 };
                 html.push_str(&format!(
                     "<div class=\"rw-kolom\" style=\"flex:{tumbuh:.2} 1 0%;min-width:0;box-sizing:border-box\">"
                 ));
-                for b in &k.blok {
-                    render_blok(b, tema, html, penanda);
+                for (bi, b) in k.blok.iter().enumerate() {
+                    let jalur_anak = format!("{jalur}.kolom.{ki}.blok.{bi}");
+                    render_blok(b, tema, html, penanda, editor, &jalur_anak);
                 }
                 html.push_str("</div>");
             }
@@ -1274,11 +1327,13 @@ mod tests {
         assert!(html.contains("<html lang=\"id\">"));
         assert!(html.contains("name=\"viewport\""));
         assert!(html.contains("<title>Portofolio &lt;Xenoo&gt;</title>"));
-        // CSS tertanam + isi blok dari render() yang sama.
+        // CSS tertanam + isi blok yang sama dengan pratinjau,
+        // tanpa penanda editor (indeks/sunting langsung).
         assert!(html.contains("<style>"));
         assert!(html.contains("Gagah Alfiandi Pulungan"));
         assert!(html.contains("Halo dunia"));
-        assert!(html.contains(&render(json)));
+        assert!(!html.contains("data-rw-"));
+        assert!(render(json).contains("data-rw-edit=\"0.nama\""));
         // Ada parallax aktif -> script parallax ikut, hormat reduced-motion.
         assert!(html.contains("data-parallax=\"sedang\""));
         assert!(html.contains("<script>"));
@@ -1326,7 +1381,8 @@ mod tests {
         let berkas = ekspor(json);
         assert!(berkas.contains("background:#111827;color:#F9FAFB"));
         assert!(berkas.contains("font-family:'Inter'"));
-        assert!(berkas.contains(&html));
+        assert!(berkas.contains(&render_dokumen(json, false).unwrap()));
+        assert!(!berkas.contains("data-rw-"));
         // Dokumen lama tanpa field tema baru tetap dirender (bawaan).
         let lama = r##"{
             "judul": "Lama",
@@ -1406,7 +1462,8 @@ mod tests {
         assert!(html.contains("© 2026 OrganikKu"));
         assert!(html.contains("background:#1E4634"));
         // Ekspor memuat susunan yang sama persis.
-        assert!(ekspor(json).contains(&html));
+        assert!(ekspor(json).contains(&render_dokumen(json, false).unwrap()));
+        assert!(!ekspor(json).contains("data-rw-"));
     }
 
     #[test]
@@ -1456,7 +1513,8 @@ mod tests {
         assert!(html.contains("Tanpa Gambar"));
         assert!(!html.contains("javascript:"));
         assert!(html.contains("Gambar Jahat"));
-        assert!(ekspor(json).contains(&html));
+        assert!(ekspor(json).contains(&render_dokumen(json, false).unwrap()));
+        assert!(!ekspor(json).contains("data-rw-"));
     }
 
     #[test]
@@ -1485,7 +1543,8 @@ mod tests {
         assert!(html.contains("Klik Anak"));
         assert!(html.contains("Gambar anak"));
         assert!(html.contains("Kartu Anak"));
-        assert!(ekspor(json).contains(&html));
+        assert!(ekspor(json).contains(&render_dokumen(json, false).unwrap()));
+        assert!(!ekspor(json).contains("data-rw-"));
     }
 
     #[test]
@@ -1607,5 +1666,33 @@ mod tests {
         assert!(html.contains("rw-nav-toggle"));
         assert!(html.contains("@container (max-width:640px)"));
         assert!(html.contains("width:min(360px,100%)"));
+    }
+
+    #[test]
+    fn penanda_sunting_langsung_hanya_di_editor() {
+        let json = r##"{
+            "judul": "Toko",
+            "tema": { "warnaUtama": "#2E6B34", "font": "Inter" },
+            "blok": [
+                { "jenis": "hero", "nama": "Sayur Segar", "peran": "Dari petani" },
+                { "jenis": "baris", "kolom": [
+                    { "lebar": 50, "blok": [
+                        { "jenis": "produk", "nama": "Alpukat", "harga": "Rp45.000" }
+                    ] },
+                    { "lebar": 50, "blok": [
+                        { "jenis": "teks", "isi": "Halo" }
+                    ] }
+                ] }
+            ]
+        }"##;
+        let html = render(json);
+        assert!(html.contains("data-rw-edit=\"0.nama\""));
+        assert!(html.contains("data-rw-edit=\"0.peran\""));
+        assert!(html.contains("data-rw-edit=\"1.kolom.0.blok.0.nama\""));
+        assert!(html.contains("data-rw-edit=\"1.kolom.0.blok.0.harga\""));
+        assert!(html.contains("data-rw-edit=\"1.kolom.1.blok.0.isi\""));
+        let berkas = ekspor(json);
+        assert!(!berkas.contains("data-rw-"));
+        assert!(berkas.contains("Alpukat"));
     }
 }

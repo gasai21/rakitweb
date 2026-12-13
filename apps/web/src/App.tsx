@@ -819,6 +819,32 @@ const SWATCH_GRADASI: { nama: string; dari: string; ke: string }[] = [
 
 const KUNCI_PROYEK = "rakitweb:proyek-semua";
 const KUNCI_LAMA = "rakitweb:proyek:portofolio-xenoo";
+/**
+ * Tetapkan teks pada jalur penanda mesin (mis. "nama",
+ * "kolom.1.blok.0.harga", "menu.2", "kolom.0.isi.1") di salinan
+ * blok. Jalur berasal dari atribut data-rw-edit hasil render mesin;
+ * hanya field teks yang sudah ada yang diubah.
+ */
+function ubahTeksJalur(blok: Blok, jalur: string, nilai: string): Blok {
+  const salin = structuredClone(blok) as unknown as Record<string, unknown>;
+  const bagian = jalur.split(".");
+  let sasaran: unknown = salin;
+  for (let i = 0; i < bagian.length - 1; i++) {
+    if (sasaran === null || typeof sasaran !== "object") return blok;
+    sasaran = (sasaran as Record<string, unknown>)[bagian[i]];
+  }
+  if (sasaran === null || typeof sasaran !== "object") return blok;
+  const kunci = bagian[bagian.length - 1];
+  if (typeof (sasaran as Record<string, unknown>)[kunci] !== "string") {
+    return blok;
+  }
+  (sasaran as Record<string, unknown>)[kunci] = nilai;
+  return salin as unknown as Blok;
+}
+
+/** Field yang boleh berisi baris baru saat disunting langsung. */
+const FIELD_MULTI_BARIS = new Set(["isi", "peran", "deskripsi", "teks"]);
+
 const JENIS_DIKENAL = new Set(DAFTAR_BLOK.map((b) => b.jenis));
 
 function blokValid(data: unknown): Blok[] {
@@ -2199,16 +2225,82 @@ export default function App() {
           ) : (
             <div
               ref={refPratinjau}
-              title="Klik bagian halaman untuk memilih bloknya"
+              title="Klik teks untuk menyunting langsung; klik bagian lain untuk memilih bloknya"
               onClick={(e) => {
-                const penanda = (e.target as HTMLElement).closest(
-                  "[data-rw-indeks]",
-                );
+                const target = e.target as HTMLElement;
+                const penanda = target.closest("[data-rw-indeks]");
                 const indeks = penanda
                   ? Number(penanda.getAttribute("data-rw-indeks"))
                   : NaN;
                 const tujuan = daftarBlok[indeks];
                 if (tujuan) setIdTerpilih(tujuan.id);
+                const elemenEdit = target.closest<HTMLElement>(
+                  "[data-rw-edit]",
+                );
+                if (!elemenEdit || !tujuan) return;
+                // Tautan di kanvas tidak boleh menavigasi saat disunting.
+                e.preventDefault();
+                if (elemenEdit.isContentEditable) return;
+                const jalur = elemenEdit.getAttribute("data-rw-edit") ?? "";
+                const bagian = jalur.split(".");
+                const field = bagian[bagian.length - 1];
+                const multiBaris = FIELD_MULTI_BARIS.has(field);
+                const teksAwal = elemenEdit.innerText;
+                let batal = false;
+                elemenEdit.contentEditable = "true";
+                elemenEdit.spellcheck = false;
+                elemenEdit.focus();
+                // Letakkan kursor di titik klik bila peramban mendukung.
+                const rentang = document.caretRangeFromPoint?.(
+                  e.clientX,
+                  e.clientY,
+                );
+                if (rentang) {
+                  const pilihan = window.getSelection();
+                  pilihan?.removeAllRanges();
+                  pilihan?.addRange(rentang);
+                }
+                const selesai = () => {
+                  elemenEdit.removeEventListener("blur", selesai);
+                  elemenEdit.removeEventListener("keydown", saatTombolEdit);
+                  elemenEdit.removeEventListener("paste", saatTempel);
+                  elemenEdit.contentEditable = "false";
+                  if (batal) {
+                    elemenEdit.innerText = teksAwal;
+                    return;
+                  }
+                  const mentah = elemenEdit.innerText.replace(/\u00a0/g, " ");
+                  const nilai = (
+                    multiBaris ? mentah : mentah.replace(/\s*\n\s*/g, " ")
+                  ).trim();
+                  if (nilai !== teksAwal.trim()) {
+                    ubahBlok(
+                      tujuan.id,
+                      ubahTeksJalur(
+                        tujuan.blok,
+                        bagian.slice(1).join("."),
+                        nilai,
+                      ),
+                    );
+                  }
+                };
+                const saatTombolEdit = (ev: KeyboardEvent) => {
+                  if (ev.key === "Escape") {
+                    batal = true;
+                    elemenEdit.blur();
+                  } else if (ev.key === "Enter" && !multiBaris) {
+                    ev.preventDefault();
+                    elemenEdit.blur();
+                  }
+                };
+                const saatTempel = (ev: ClipboardEvent) => {
+                  ev.preventDefault();
+                  const teks = ev.clipboardData?.getData("text/plain") ?? "";
+                  document.execCommand("insertText", false, teks);
+                };
+                elemenEdit.addEventListener("blur", selesai);
+                elemenEdit.addEventListener("keydown", saatTombolEdit);
+                elemenEdit.addEventListener("paste", saatTempel);
               }}
               className="mx-auto cursor-pointer rounded-2xl bg-white px-6 py-2 shadow-sm ring-1 ring-slate-200 transition-[max-width] duration-300 [container-type:inline-size]"
               style={{ maxWidth: LEBAR_PRATINJAU[ukuran] }}
@@ -2296,8 +2388,9 @@ export default function App() {
             />
           ) : (
             <p className="text-sm text-slate-400">
-              Pilih blok dari susunan halaman, atau klik langsung
-              bagian halaman di kanvas tengah, untuk mengatur isinya.
+              Klik teks di kanvas tengah untuk menyuntingnya
+              langsung, atau pilih blok dari susunan halaman untuk
+              mengatur isinya.
             </p>
           )}
         </aside>
