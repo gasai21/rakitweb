@@ -10,10 +10,19 @@
  * dibaca manusia.
  */
 
-/** Tema halaman: warna utama + font. */
+/**
+ * Tema halaman: palet warna + font. Ikut terkirim di JSON dokumen;
+ * mesin menerapkannya sebagai variabel CSS (--rakitweb-utama,
+ * --rakitweb-latar, --rakitweb-teks, --rakitweb-aksen) supaya
+ * pratinjau dan ekspor konsisten. Field selain warnaUtama/font
+ * opsional — dokumen lama tanpa field itu memakai bawaan mesin.
+ */
 export interface Tema {
   warnaUtama: string;
   font: string;
+  warnaLatar?: string;
+  warnaTeks?: string;
+  warnaAksen?: string;
 }
 
 /** Background sebuah blok/baris (dipilih dari panel, jadi CSS di mesin). */

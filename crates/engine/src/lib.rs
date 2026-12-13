@@ -9,6 +9,11 @@
 //! footer, lengkap dengan background warna/gradasi. Parallax keluar
 //! sebagai atribut `data-parallax`.
 //!
+//! Tahap 4: tema halaman (palet warna + font di JSON dokumen)
+//! diterapkan mesin sebagai variabel CSS `--rakitweb-*` di hasil
+//! render, dan warna latar/teks/font yang sama masuk CSS file
+//! ekspor — pratinjau dan ekspor tetap konsisten.
+//!
 //! Tahap 3: [`ekspor`] membungkus hasil [`render`] yang sama persis
 //! menjadi satu file HTML mandiri (CSS + script parallax tertanam,
 //! tanpa CDN), jadi yang diunduh pengguna = yang dia lihat di
@@ -81,25 +86,34 @@ pub fn ekspor(dokumen_json: &str) -> String {
          </body>\n\
          </html>\n",
         judul = escape(&dokumen.judul),
-        css = CSS_EKSPOR,
+        css = css_ekspor(&tema_terap(&dokumen.tema)),
     )
 }
 
 /// CSS tertanam file ekspor. Gaya per blok sudah inline dari
 /// `render()`; CSS ini hanya fondasi halaman + responsivitas.
-const CSS_EKSPOR: &str = "\
-*{box-sizing:border-box}\
-body{margin:0;background:#f8fafc;color:#111827;\
-font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;\
--webkit-font-smoothing:antialiased}\
-.rakitweb-halaman{max-width:960px;margin:0 auto;padding:8px 20px 40px}\
-img{max-width:100%;height:auto}\
-[data-parallax]{background-repeat:no-repeat}\
-@media (max-width:640px){\
-.rakitweb-halaman{padding:4px 12px 32px}\
-h1{font-size:28px!important}}\
-@media (prefers-reduced-motion:reduce){\
-*{animation:none!important;transition:none!important}}";
+/// Warna latar/teks dan font mengikuti tema dokumen, sama seperti
+/// variabel CSS yang diterapkan `render()` di pratinjau.
+fn css_ekspor(tema: &TemaTerap) -> String {
+    format!(
+        "*{{box-sizing:border-box}}\
+body{{margin:0;background:{latar};color:{teks};\
+font-family:'{font}',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;\
+-webkit-font-smoothing:antialiased}}\
+.rakitweb-halaman{{max-width:960px;margin:0 auto;padding:8px 20px 40px}}\
+img{{max-width:100%;height:auto}}\
+[data-parallax]{{background-repeat:no-repeat}}\
+@media (max-width:640px){{\
+.rakitweb-halaman{{padding:4px 12px 32px}}\
+h1{{font-size:28px!important}}}}\
+@media (prefers-reduced-motion:reduce){{\
+*{{animation:none!important;transition:none!important}}}}",
+        latar = tema.latar,
+        teks = tema.teks,
+        font = tema.font,
+    )
+}
+
 
 /// Script parallax tertanam (pratinjau editor memakai logika yang
 /// sama di apps/web). Menggeser posisi background blok
@@ -176,11 +190,77 @@ struct Dokumen {
     blok: Vec<Blok>,
 }
 
+/// Tema halaman dari JSON dokumen (acuan: `Tema` di
+/// `packages/shared`). Field selain warna utama/font opsional supaya
+/// dokumen lama tetap bisa dirender.
 #[derive(Deserialize)]
 struct Tema {
     #[serde(rename = "warnaUtama")]
     warna_utama: String,
     font: String,
+    #[serde(rename = "warnaLatar", default)]
+    warna_latar: Option<String>,
+    #[serde(rename = "warnaTeks", default)]
+    warna_teks: Option<String>,
+    #[serde(rename = "warnaAksen", default)]
+    warna_aksen: Option<String>,
+}
+
+/// Tema yang sudah divalidasi/diberi bawaan, siap dipakai render.
+struct TemaTerap {
+    utama: String,
+    latar: String,
+    teks: String,
+    aksen: String,
+    font: String,
+}
+
+fn tema_terap(tema: &Tema) -> TemaTerap {
+    TemaTerap {
+        utama: warna_aman(&tema.warna_utama),
+        latar: tema
+            .warna_latar
+            .as_deref()
+            .map(warna_aman_atau)
+            .unwrap_or_else(|| "#F8FAFC".to_string()),
+        teks: tema
+            .warna_teks
+            .as_deref()
+            .map(warna_aman_atau)
+            .unwrap_or_else(|| "#111827".to_string()),
+        aksen: tema
+            .warna_aksen
+            .as_deref()
+            .map(warna_aman_atau)
+            .unwrap_or_else(|| "#F59E0B".to_string()),
+        font: font_aman(&tema.font),
+    }
+}
+
+/// Seperti `warna_aman`, tapi warna tidak valid jatuh ke abu netral
+/// (bukan indigo) — untuk latar/teks/aksen tema.
+fn warna_aman_atau(warna: &str) -> String {
+    let hasil = warna_aman(warna);
+    if hasil == "#6366F1" && !warna.eq_ignore_ascii_case("#6366F1") {
+        "#F8FAFC".to_string()
+    } else {
+        hasil
+    }
+}
+
+/// Nama font hanya huruf/angka/spasi/strip; selain itu dibuang
+/// supaya tidak bisa keluar dari deklarasi CSS.
+fn font_aman(font: &str) -> String {
+    let bersih: String = font
+        .chars()
+        .filter(|c| c.is_alphanumeric() || *c == ' ' || *c == '-')
+        .collect();
+    let bersih = bersih.trim().to_string();
+    if bersih.is_empty() {
+        "system-ui".to_string()
+    } else {
+        bersih
+    }
 }
 
 /// Background blok, dipilih dari panel pengaturan editor.
@@ -258,15 +338,20 @@ struct Kolom {
 fn render_dokumen(json: &str) -> Result<String, String> {
     let dokumen: Dokumen =
         serde_json::from_str(json).map_err(|e| e.to_string())?;
-    let warna = warna_aman(&dokumen.tema.warna_utama);
+    let tema = tema_terap(&dokumen.tema);
     let mut html = String::new();
+    // Variabel CSS tema: satu sumber warna untuk pratinjau & ekspor.
     html.push_str(&format!(
-        "<section style=\"font-family:'{}',sans-serif;color:#111827\">",
-        escape(&dokumen.tema.font)
+        "<section style=\"--rakitweb-utama:{utama};--rakitweb-latar:{latar};         --rakitweb-teks:{teks};--rakitweb-aksen:{aksen};         font-family:'{font}',sans-serif;background:{latar};color:{teks};         border-radius:16px;padding:4px 16px\">",
+        utama = tema.utama,
+        latar = tema.latar,
+        teks = tema.teks,
+        aksen = tema.aksen,
+        font = tema.font,
     ));
     html.push_str(&format!("<!-- {} -->\n", escape(&dokumen.judul)));
     for blok in &dokumen.blok {
-        render_blok(blok, &warna, &mut html);
+        render_blok(blok, &tema, &mut html);
     }
     html.push_str("</section>");
     Ok(html)
@@ -322,7 +407,8 @@ fn atribut_parallax(parallax: &Option<Parallax>) -> String {
     }
 }
 
-fn render_blok(blok: &Blok, warna: &str, html: &mut String) {
+fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String) {
+    let warna = &tema.utama;
     match blok {
         Blok::Hero {
             nama,
@@ -354,7 +440,8 @@ fn render_blok(blok: &Blok, warna: &str, html: &mut String) {
             if let Some(tombol) = tombol {
                 if !tombol.is_empty() {
                     html.push_str(&format!(
-                        "<p style=\"margin:20px 0 0\"><span style=\"background:#F59E0B;color:#111827;padding:10px 20px;border-radius:999px;font-weight:600\">{}</span></p>",
+                        "<p style=\"margin:20px 0 0\"><span style=\"background:{};color:#111827;padding:10px 20px;border-radius:999px;font-weight:600\">{}</span></p>",
+                        tema.aksen,
                         escape(tombol)
                     ));
                 }
@@ -444,7 +531,7 @@ fn render_blok(blok: &Blok, warna: &str, html: &mut String) {
         } => {
             let bg = gaya_background(background);
             html.push_str(&format!(
-                "<footer{} style=\"{bg}border-top:1px solid #e5e7eb;margin:32px 0 0;padding:20px 16px;text-align:center;color:#6b7280;font-size:14px;border-radius:0 0 12px 12px\">{}</footer>",
+                "<footer{} style=\"{bg}border-top:1px solid #e5e7eb;margin:32px 0 0;padding:20px 16px;text-align:center;color:inherit;opacity:.65;font-size:14px;border-radius:0 0 12px 12px\">{}</footer>",
                 atribut_parallax(parallax),
                 escape(teks)
             ));
@@ -475,7 +562,7 @@ fn render_blok(blok: &Blok, warna: &str, html: &mut String) {
                     "<div style=\"flex:1 1 {persen:.1}%;min-width:200px;box-sizing:border-box\">"
                 ));
                 for b in &k.blok {
-                    render_blok(b, warna, html);
+                    render_blok(b, tema, html);
                 }
                 html.push_str("</div>");
             }
@@ -662,6 +749,49 @@ mod tests {
         assert!(!html.contains("<script>"));
         // JSON rusak tetap dokumen HTML, tidak panik.
         assert!(ekspor("{rusak").contains("Dokumen tidak valid"));
+    }
+
+    #[test]
+    fn tema_diterapkan_sebagai_variabel_css() {
+        // Tema gelap: variabel CSS + latar/teks/aksen dari tema.
+        let json = r##"{
+            "judul": "Gelap",
+            "tema": { "warnaUtama": "#818CF8", "font": "Inter",
+                      "warnaLatar": "#111827", "warnaTeks": "#F9FAFB",
+                      "warnaAksen": "#F59E0B" },
+            "blok": [
+                { "jenis": "hero", "nama": "Xenoo", "tombol": "Mulai" },
+                { "jenis": "teks", "isi": "Halo" }
+            ]
+        }"##;
+        let html = render(json);
+        assert!(html.contains("--rakitweb-utama:#818CF8"));
+        assert!(html.contains("--rakitweb-latar:#111827"));
+        assert!(html.contains("--rakitweb-teks:#F9FAFB"));
+        assert!(html.contains("--rakitweb-aksen:#F59E0B"));
+        assert!(html.contains("background:#111827;color:#F9FAFB"));
+        // Ekspor memakai latar/teks/font tema yang sama.
+        let berkas = ekspor(json);
+        assert!(berkas.contains("background:#111827;color:#F9FAFB"));
+        assert!(berkas.contains("font-family:'Inter'"));
+        assert!(berkas.contains(&html));
+        // Dokumen lama tanpa field tema baru tetap dirender (bawaan).
+        let lama = r##"{
+            "judul": "Lama",
+            "tema": { "warnaUtama": "#6366F1", "font": "Inter" },
+            "blok": [{ "jenis": "teks", "isi": "Halo" }]
+        }"##;
+        assert!(render(lama).contains("--rakitweb-latar:#F8FAFC"));
+        // Warna tema jahat tidak bocor ke CSS.
+        let jahat = r##"{
+            "judul": "Jahat",
+            "tema": { "warnaUtama": "#6366F1",
+                      "font": "x';}body{display:none",
+                      "warnaLatar": "red;}body{display:none" },
+            "blok": [{ "jenis": "teks", "isi": "Halo" }]
+        }"##;
+        assert!(!render(jahat).contains("display:none"));
+        assert!(!ekspor(jahat).contains("display:none"));
     }
 
     #[test]

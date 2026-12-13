@@ -29,9 +29,19 @@ import type {
   Blok,
   Dokumen,
   Parallax,
+  Tema,
 } from "@rakitweb/shared";
 
 /**
+ * RakitWeb — Tahap 4: dashboard multi-proyek, galeri template, tema.
+ *
+ * Tiga tampilan dalam satu aplikasi (tanpa router eksternal):
+ * dashboard (grid proyek), galeri template, dan editor tiga panel.
+ * Proyek tersimpan di localStorage perangkat pengguna (daftar proyek
+ * + isi blok + tema tiap proyek); autosave editor per proyek.
+ * Tema ikut terkirim di JSON dokumen dan diterapkan mesin sebagai
+ * variabel CSS, jadi pratinjau dan ekspor konsisten.
+ *
  * Editor RakitWeb — Tahap 3.
  *
  * Tiga panel sesuai desain: blok di kiri, kanvas pratinjau di tengah,
@@ -47,9 +57,9 @@ import type {
  * CDN), dan parallax benar-benar bergerak di pratinjau (logika yang
  * sama dengan script tertanam di file ekspor).
  *
- * Jujur soal tahap ini: autosave masih satu proyek di localStorage
- * (dashboard multi-proyek + IndexedDB menyusul), blok Gambar/Galeri
- * belum ada di panel.
+ * Jujur soal tahap ini: penyimpanan masih localStorage (pindah ke
+ * IndexedDB menyusul), blok Gambar/Galeri belum ada di panel, edit
+ * blok bersarang di kolom belum bisa.
  */
 
 /** Blok di editor membawa id lokal; id tidak ikut dikirim ke mesin. */
@@ -195,6 +205,224 @@ function blokBaru(jenis: Blok["jenis"]): Blok {
   }
 }
 
+/* ── Tema halaman ───────────────────────────────────────────────────
+ * Pilihan tema per proyek. Tema terkirim di JSON dokumen; mesin
+ * menerapkannya sebagai variabel CSS (--rakitweb-*) di pratinjau
+ * dan warna latar/teks/font yang sama di file ekspor. */
+
+interface PilihanTema {
+  id: string;
+  nama: string;
+  tema: Tema;
+}
+
+const DAFTAR_TEMA: PilihanTema[] = [
+  {
+    id: "indigo",
+    nama: "Indigo Modern",
+    tema: {
+      warnaUtama: "#6366F1",
+      warnaLatar: "#EEF2FF",
+      warnaTeks: "#111827",
+      warnaAksen: "#F59E0B",
+      font: "Plus Jakarta Sans",
+    },
+  },
+  {
+    id: "hijau",
+    nama: "Hijau Segar",
+    tema: {
+      warnaUtama: "#059669",
+      warnaLatar: "#ECFDF5",
+      warnaTeks: "#064E3B",
+      warnaAksen: "#F59E0B",
+      font: "Plus Jakarta Sans",
+    },
+  },
+  {
+    id: "krem",
+    nama: "Hangat Krem",
+    tema: {
+      warnaUtama: "#B45309",
+      warnaLatar: "#FFFBEB",
+      warnaTeks: "#292524",
+      warnaAksen: "#EA580C",
+      font: "Georgia",
+    },
+  },
+  {
+    id: "gelap",
+    nama: "Gelap Elegan",
+    tema: {
+      warnaUtama: "#818CF8",
+      warnaLatar: "#111827",
+      warnaTeks: "#F9FAFB",
+      warnaAksen: "#F59E0B",
+      font: "Inter",
+    },
+  },
+];
+
+function temaDariId(id: string | undefined): PilihanTema {
+  return DAFTAR_TEMA.find((t) => t.id === id) ?? DAFTAR_TEMA[0];
+}
+
+/* ── Galeri template ────────────────────────────────────────────────
+ * Susunan blok nyata yang langsung bisa diedit; "Pakai Template"
+ * membuat proyek baru dari susunan ini (salinan, template aslinya
+ * tidak ikut berubah). */
+
+interface Template {
+  id: string;
+  nama: string;
+  deskripsi: string;
+  unggulan?: boolean;
+  temaId: string;
+  blok: Blok[];
+}
+
+const DAFTAR_TEMPLATE: Template[] = [
+  {
+    id: "portofolio-developer",
+    nama: "Portofolio Developer",
+    deskripsi: "Hero, ringkasan, tiga kartu proyek, dan tombol kontak.",
+    unggulan: true,
+    temaId: "indigo",
+    blok: [
+      {
+        jenis: "hero",
+        nama: "Nama Kamu",
+        peran: "Full-Stack Developer",
+        tombol: "Lihat Proyek",
+        background: { jenis: "gradasi", dari: "#6366F1", ke: "#0284C7" },
+        parallax: { aktif: true, kecepatan: "pelan" },
+      },
+      {
+        jenis: "teks",
+        isi: "Halo! Saya developer yang suka membangun produk web yang cepat dan rapi. Berikut beberapa proyek pilihan saya.",
+      },
+      {
+        jenis: "baris",
+        kolom: [
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "Proyek Satu", deskripsi: "Deskripsi singkat proyek pertama." }] },
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "Proyek Dua", deskripsi: "Deskripsi singkat proyek kedua." }] },
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "Proyek Tiga", deskripsi: "Deskripsi singkat proyek ketiga." }] },
+        ],
+      },
+      { jenis: "tombol", teks: "Hubungi Saya", tautan: "mailto:halo@contoh.id" },
+      { jenis: "footer", teks: "© 2026 Nama Kamu — dibuat dengan RakitWeb" },
+    ],
+  },
+  {
+    id: "landing-page-produk",
+    nama: "Landing Page Produk",
+    deskripsi: "Hero penawaran, tiga keunggulan, dan ajakan bertindak.",
+    temaId: "hijau",
+    blok: [
+      {
+        jenis: "hero",
+        nama: "Produk Hebat Kamu",
+        peran: "Solusi praktis untuk kebutuhan harian",
+        tombol: "Coba Sekarang",
+        background: { jenis: "gradasi", dari: "#059669", ke: "#0D9488" },
+        parallax: { aktif: true, kecepatan: "sedang" },
+      },
+      {
+        jenis: "teks",
+        isi: "Kenapa ribuan pelanggan memilih kami? Karena sederhana, cepat, dan harganya masuk akal.",
+      },
+      {
+        jenis: "baris",
+        kolom: [
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "Cepat", deskripsi: "Siap dipakai dalam hitungan menit." }] },
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "Hemat", deskripsi: "Tanpa biaya tersembunyi." }] },
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "Aman", deskripsi: "Data kamu tetap milik kamu." }] },
+        ],
+      },
+      { jenis: "tombol", teks: "Mulai Gratis", tautan: "#" },
+      { jenis: "footer", teks: "© 2026 Produk Hebat Kamu" },
+    ],
+  },
+  {
+    id: "profil-bisnis",
+    nama: "Profil Bisnis",
+    deskripsi: "Tentang usaha, layanan, dan kontak dalam satu halaman.",
+    temaId: "krem",
+    blok: [
+      {
+        jenis: "hero",
+        nama: "Nama Usaha Kamu",
+        peran: "Melayani dengan sepenuh hati sejak 2020",
+        tombol: "Lihat Layanan",
+        background: { jenis: "warna", warna: "#B45309" },
+      },
+      {
+        jenis: "teks",
+        isi: "Kami usaha lokal yang percaya kualitas dan kejujuran. Ceritakan sedikit tentang usaha kamu di sini.",
+      },
+      {
+        jenis: "baris",
+        kolom: [
+          { lebar: 50, blok: [{ jenis: "teks", isi: "Layanan kami: konsultasi, pengerjaan, dan pendampingan sampai beres." }] },
+          { lebar: 50, blok: [{ jenis: "teks", isi: "Hubungi kami: halo@usaha.id — Senin sampai Sabtu, 09.00–17.00." }] },
+        ],
+      },
+      { jenis: "tombol", teks: "Chat Kami", tautan: "#" },
+      { jenis: "footer", teks: "© 2026 Nama Usaha Kamu" },
+    ],
+  },
+  {
+    id: "blog-pribadi",
+    nama: "Blog Pribadi",
+    deskripsi: "Pembuka santai dan kartu tulisan terbaru, tema gelap.",
+    temaId: "gelap",
+    blok: [
+      {
+        jenis: "hero",
+        nama: "Catatan Nama Kamu",
+        peran: "Tulisan soal teknologi dan kehidupan",
+        tombol: "Baca Terbaru",
+        background: { jenis: "gradasi", dari: "#1E293B", ke: "#312E81" },
+        parallax: { aktif: true, kecepatan: "pelan" },
+      },
+      {
+        jenis: "teks",
+        isi: "Selamat datang di blog saya. Di sini saya menulis hal-hal yang saya pelajari, semoga bermanfaat juga buat kamu.",
+      },
+      {
+        jenis: "baris",
+        kolom: [
+          { lebar: 50, blok: [{ jenis: "proyek", judul: "Tulisan Pertama", deskripsi: "Ringkasan singkat tulisan pertama." }] },
+          { lebar: 50, blok: [{ jenis: "proyek", judul: "Tulisan Kedua", deskripsi: "Ringkasan singkat tulisan kedua." }] },
+        ],
+      },
+      { jenis: "footer", teks: "© 2026 Nama Kamu — terima kasih sudah mampir" },
+    ],
+  },
+];
+
+/** Susunan awal proyek kosong dari tombol "Buat Website Baru". */
+const BLOK_PROYEK_BARU: Blok[] = [
+  {
+    jenis: "hero",
+    nama: "Judul Halaman Kamu",
+    peran: "Subjudul singkat di sini",
+    tombol: "Mulai",
+    background: { jenis: "gradasi", dari: "#6366F1", ke: "#0284C7" },
+  },
+  { jenis: "teks", isi: "Tulis pembuka halamanmu di sini…" },
+  { jenis: "footer", teks: "© 2026 Nama Kamu — dibuat dengan RakitWeb" },
+];
+
+/** Satu proyek tersimpan di perangkat pengguna. */
+interface Proyek {
+  id: string;
+  nama: string;
+  temaId: string;
+  diubah: number; // epoch ms, untuk "Terakhir diubah"
+  blok: Blok[];
+}
+
 const DAFTAR_BLOK: { jenis: Blok["jenis"]; label: string; ikon: string }[] = [
   { jenis: "hero", label: "Hero", ikon: "▭" },
   { jenis: "teks", label: "Teks", ikon: "¶" },
@@ -241,51 +469,93 @@ const SWATCH_GRADASI: { nama: string; dari: string; ke: string }[] = [
   { nama: "Kuning → Oranye", dari: "#F59E0B", ke: "#EA580C" },
 ];
 
-/* ── Autosave localStorage ──────────────────────────────────────────
- * Satu proyek untuk sekarang; dashboard multi-proyek menyusul dan
- * penyimpanan bisa pindah ke IndexedDB saat itu (lihat AGENTS.md #6:
- * data pengguna tinggal di perangkat pengguna). */
+/* ── Penyimpanan proyek (localStorage) ──────────────────────────────
+ * Daftar proyek + isi blok + tema tiap proyek tinggal di perangkat
+ * pengguna (AGENTS.md #6). Pindah ke IndexedDB menyusul. Kunci lama
+ * Tahap 2–3 (satu proyek) dimigrasi jadi proyek "Portofolio Xenoo". */
 
-const KUNCI_SIMPAN = "rakitweb:proyek:portofolio-xenoo";
+const KUNCI_PROYEK = "rakitweb:proyek-semua";
+const KUNCI_LAMA = "rakitweb:proyek:portofolio-xenoo";
 const JENIS_DIKENAL = new Set(DAFTAR_BLOK.map((b) => b.jenis));
 
-/** Muat susunan tersimpan; null kalau belum ada / bentuknya rusak. */
-function muatTersimpan(): BlokEditor[] | null {
-  try {
-    const mentah = localStorage.getItem(KUNCI_SIMPAN);
-    if (!mentah) return null;
-    const data: unknown = JSON.parse(mentah);
-    if (!Array.isArray(data)) return null;
-    const blok = data.filter(
-      (b): b is Blok =>
-        typeof b === "object" &&
-        b !== null &&
-        JENIS_DIKENAL.has((b as Blok).jenis),
-    );
-    return blok.map(bungkus);
-  } catch {
-    return null;
-  }
+function blokValid(data: unknown): Blok[] {
+  if (!Array.isArray(data)) return [];
+  return data.filter(
+    (b): b is Blok =>
+      typeof b === "object" &&
+      b !== null &&
+      JENIS_DIKENAL.has((b as Blok).jenis),
+  );
 }
 
-function simpanOtomatis(daftarBlok: BlokEditor[]) {
+/** Muat semua proyek; pertama kali = migrasi/contoh Portofolio Xenoo. */
+function muatProyekSemua(): Proyek[] {
   try {
-    localStorage.setItem(
-      KUNCI_SIMPAN,
-      JSON.stringify(daftarBlok.map((b) => b.blok)),
-    );
+    const mentah = localStorage.getItem(KUNCI_PROYEK);
+    if (mentah) {
+      const data: unknown = JSON.parse(mentah);
+      if (Array.isArray(data)) {
+        const proyek = data
+          .filter(
+            (p): p is Proyek =>
+              typeof p === "object" &&
+              p !== null &&
+              typeof (p as Proyek).id === "string" &&
+              typeof (p as Proyek).nama === "string",
+          )
+          .map((p) => ({
+            id: p.id,
+            nama: p.nama,
+            temaId: temaDariId(p.temaId).id,
+            diubah: typeof p.diubah === "number" ? p.diubah : Date.now(),
+            blok: blokValid(p.blok),
+          }));
+        if (proyek.length > 0) return proyek;
+      }
+    }
+    // Migrasi autosave satu proyek Tahap 2–3, kalau ada.
+    const lama = localStorage.getItem(KUNCI_LAMA);
+    const blokLama = lama ? blokValid(JSON.parse(lama)) : [];
+    return [
+      {
+        id: "portofolio-xenoo",
+        nama: "Portofolio Xenoo",
+        temaId: "indigo",
+        diubah: Date.now(),
+        blok: blokLama.length > 0
+          ? blokLama
+          : BLOK_AWAL.map((b) => structuredClone(b.blok)),
+      },
+    ];
   } catch {
-    // Penyimpanan penuh/diblokir: editor tetap jalan, cuma tidak tersimpan.
+    return [
+      {
+        id: "portofolio-xenoo",
+        nama: "Portofolio Xenoo",
+        temaId: "indigo",
+        diubah: Date.now(),
+        blok: BLOK_AWAL.map((b) => structuredClone(b.blok)),
+      },
+    ];
   }
 }
 
 /** Id dnd-kit: palet "palet:<jenis>", blok susunan "blok:<id>". */
 const idSusunan = (id: number) => `blok:${id}`;
 
+type Tampilan = "dashboard" | "editor" | "galeri";
+
 export default function App() {
-  const [daftarBlok, setDaftarBlok] = useState<BlokEditor[]>(
-    () => muatTersimpan() ?? BLOK_AWAL,
-  );
+  const [proyekSemua, setProyekSemua] =
+    useState<Proyek[]>(muatProyekSemua);
+  const [tampilan, setTampilan] = useState<Tampilan>("dashboard");
+  const [idProyekAktif, setIdProyekAktif] = useState<string | null>(null);
+  const [daftarBlok, setDaftarBlok] = useState<BlokEditor[]>([]);
+  // Saat proyek baru dibuka/dibuat, daftarBlok diisi dari proyek —
+  // autosave tidak boleh menimpa "terakhir diubah" hanya karena dibuka.
+  const abaikanSimpan = useRef(false);
+  const proyekAktif =
+    proyekSemua.find((p) => p.id === idProyekAktif) ?? null;
   const [idTerpilih, setIdTerpilih] = useState<number | null>(null);
   const [sedangDrag, setSedangDrag] = useState<string | null>(null);
   const [ukuran, setUkuran] = useState<UkuranPratinjau>("desktop");
@@ -312,11 +582,11 @@ export default function App() {
 
   const dokumen: Dokumen = useMemo(
     () => ({
-      judul: "Portofolio Xenoo",
-      tema: { warnaUtama: "#6366F1", font: "Plus Jakarta Sans" },
+      judul: proyekAktif?.nama ?? "Halaman",
+      tema: temaDariId(proyekAktif?.temaId).tema,
       blok: daftarBlok.map((b) => b.blok),
     }),
-    [daftarBlok],
+    [daftarBlok, proyekAktif],
   );
 
   // Satu panggilan besar ke Wasm per perubahan dokumen (AGENTS.md #4).
@@ -439,10 +709,79 @@ export default function App() {
     setIdTerpilih(segar[0]?.id ?? null);
   }
 
-  // Autosave: setiap perubahan susunan/isi langsung tersimpan lokal.
+  // Simpan daftar proyek setiap ada perubahan (buat/hapus/tema/nama).
   useEffect(() => {
-    simpanOtomatis(daftarBlok);
-  }, [daftarBlok]);
+    try {
+      localStorage.setItem(KUNCI_PROYEK, JSON.stringify(proyekSemua));
+    } catch {
+      // Penyimpanan penuh/diblokir: aplikasi tetap jalan.
+    }
+  }, [proyekSemua]);
+
+  // Autosave editor per proyek: perubahan susunan/isi langsung
+  // tersimpan ke proyek aktif + cap "terakhir diubah".
+  useEffect(() => {
+    if (abaikanSimpan.current) {
+      abaikanSimpan.current = false;
+      return;
+    }
+    if (!idProyekAktif) return;
+    const blok = daftarBlok.map((b) => b.blok);
+    setProyekSemua((lama) =>
+      lama.map((p) =>
+        p.id === idProyekAktif
+          ? { ...p, blok, diubah: Date.now() }
+          : p,
+      ),
+    );
+  }, [daftarBlok, idProyekAktif]);
+
+  function bukaProyek(proyek: Proyek) {
+    abaikanSimpan.current = true;
+    setIdProyekAktif(proyek.id);
+    setDaftarBlok(proyek.blok.map((b) => bungkus(structuredClone(b))));
+    setIdTerpilih(null);
+    setTampilan("editor");
+  }
+
+  function buatProyek(nama: string, temaId: string, blok: Blok[]) {
+    const proyek: Proyek = {
+      id: `proyek-${Date.now()}`,
+      nama,
+      temaId,
+      diubah: Date.now(),
+      blok: structuredClone(blok),
+    };
+    setProyekSemua((lama) => [...lama, proyek]);
+    bukaProyek(proyek);
+  }
+
+  function hapusProyek(proyek: Proyek) {
+    const yakin = window.confirm(
+      `Hapus proyek "${proyek.nama}"? Susunan bloknya ikut terhapus dari browser ini dan tidak bisa dikembalikan.`,
+    );
+    if (!yakin) return;
+    setProyekSemua((lama) => lama.filter((p) => p.id !== proyek.id));
+    if (idProyekAktif === proyek.id) setIdProyekAktif(null);
+  }
+
+  function aturTema(temaId: string) {
+    if (!idProyekAktif) return;
+    setProyekSemua((lama) =>
+      lama.map((p) =>
+        p.id === idProyekAktif
+          ? { ...p, temaId, diubah: Date.now() }
+          : p,
+      ),
+    );
+  }
+
+  function gantiNamaProyek(nama: string) {
+    if (!idProyekAktif) return;
+    setProyekSemua((lama) =>
+      lama.map((p) => (p.id === idProyekAktif ? { ...p, nama } : p)),
+    );
+  }
 
   /* ── Drag-and-drop (dnd-kit) ────────────────────────────────────
    * Jarak aktivasi 4px supaya klik biasa (tambah/pilih blok) tetap
@@ -507,6 +846,43 @@ export default function App() {
     return b ? labelBlok(b.blok) : null;
   })();
 
+  if (tampilan !== "editor" || !proyekAktif) {
+    return (
+      <div className="min-h-screen bg-slate-100">
+        <KepalaNavigasi
+          tampilan={tampilan === "galeri" ? "galeri" : "dashboard"}
+          onPindah={setTampilan}
+          onBuatBaru={() =>
+            buatProyek("Website Baru", "indigo", BLOK_PROYEK_BARU)
+          }
+        />
+        {tampilan === "galeri" ? (
+          <GaleriTemplate
+            mesinSiap={mesinSiap}
+            onPakai={(t) => buatProyek(t.nama, t.temaId, t.blok)}
+          />
+        ) : (
+          <Dashboard
+            proyekSemua={proyekSemua}
+            mesinSiap={mesinSiap}
+            onBuka={bukaProyek}
+            onHapus={hapusProyek}
+            onBuatBaru={() =>
+              buatProyek("Website Baru", "indigo", BLOK_PROYEK_BARU)
+            }
+            onKeGaleri={() => setTampilan("galeri")}
+          />
+        )}
+        <p className="px-6 pb-6 text-center text-[11px] text-slate-400">
+          {versi
+            ? `Mesin: ${versi} · Proyek tersimpan di browser ini`
+            : "Memuat mesin WebAssembly…"}
+          {galat ? ` · Gagal memuat mesin: ${galat}` : ""}
+        </p>
+      </div>
+    );
+  }
+
   return (
     <DndContext
       sensors={sensors}
@@ -525,9 +901,19 @@ export default function App() {
             Ditenagai WebAssembly
           </span>
         </div>
-        <span className="text-sm text-slate-500">
-          Proyek: <span className="font-semibold text-slate-700">Portofolio Xenoo</span>
-        </span>
+        <button
+          onClick={() => setTampilan("dashboard")}
+          className="rounded-full border border-slate-200 px-3 py-1 text-sm font-medium text-slate-600 transition hover:border-[#6366F1] hover:text-[#6366F1]"
+        >
+          ← Dashboard
+        </button>
+        <input
+          value={proyekAktif.nama}
+          onChange={(e) => gantiNamaProyek(e.target.value)}
+          aria-label="Nama proyek"
+          title="Nama proyek (bisa diganti)"
+          className="w-48 rounded-lg border border-transparent px-2 py-1 text-sm font-semibold text-slate-700 outline-none transition hover:border-slate-200 focus:border-[#6366F1] focus:ring-2 focus:ring-indigo-100"
+        />
 
         <div className="mx-auto flex rounded-full bg-slate-100 p-1 text-sm">
           {(
@@ -622,7 +1008,7 @@ export default function App() {
           </section>
 
           <div className="mt-auto text-[11px] text-slate-400">
-            <p>Tersimpan otomatis di browser ini.</p>
+            <p>Tersimpan otomatis di browser ini, per proyek.</p>
             <button
               onClick={aturUlangContoh}
               className="mt-1 font-medium underline-offset-2 hover:text-[#6366F1] hover:underline"
@@ -657,6 +1043,44 @@ export default function App() {
 
         {/* ── Panel kanan: pengaturan blok terpilih ──────────────── */}
         <aside className="w-72 shrink-0 overflow-y-auto border-l border-slate-200 bg-white p-4">
+          <h2 className="mb-2 text-xs font-bold tracking-wide text-slate-500 uppercase">
+            Tema Halaman
+          </h2>
+          <div className="mb-5 grid grid-cols-2 gap-2">
+            {DAFTAR_TEMA.map((t) => {
+              const aktif = temaDariId(proyekAktif.temaId).id === t.id;
+              return (
+                <button
+                  key={t.id}
+                  onClick={() => aturTema(t.id)}
+                  title={`Pakai tema ${t.nama}`}
+                  className={`rounded-xl border p-2 text-left transition ${
+                    aktif
+                      ? "border-[#6366F1] bg-indigo-50 ring-1 ring-[#6366F1]"
+                      : "border-slate-200 hover:border-slate-300"
+                  }`}
+                >
+                  <span className="mb-1 flex gap-1">
+                    {[t.tema.warnaUtama, t.tema.warnaLatar, t.tema.warnaAksen].map(
+                      (warna, i) => (
+                        <span
+                          key={i}
+                          className="h-4 w-4 rounded-full ring-1 ring-slate-200"
+                          style={{ background: warna }}
+                        />
+                      ),
+                    )}
+                  </span>
+                  <span className="block text-xs font-semibold text-slate-700">
+                    {t.nama}
+                  </span>
+                  <span className="block text-[11px] text-slate-400">
+                    {t.tema.font}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
           <h2 className="mb-3 text-xs font-bold tracking-wide text-slate-500 uppercase">
             Pengaturan Blok
           </h2>
@@ -683,6 +1107,260 @@ export default function App() {
       ) : null}
     </DragOverlay>
     </DndContext>
+  );
+}
+
+/* ── Dashboard & galeri template ──────────────────────────────────── */
+
+/** Kepala navigasi dashboard/galeri. */
+function KepalaNavigasi({
+  tampilan,
+  onPindah,
+  onBuatBaru,
+}: {
+  tampilan: "dashboard" | "galeri";
+  onPindah: (t: Tampilan) => void;
+  onBuatBaru: () => void;
+}) {
+  return (
+    <header className="flex items-center gap-4 border-b border-slate-200 bg-white px-6 py-3">
+      <div className="flex items-baseline gap-2">
+        <span className="text-2xl font-extrabold text-[#6366F1]">
+          RakitWeb
+        </span>
+        <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-[#6366F1]">
+          Ditenagai WebAssembly
+        </span>
+      </div>
+      <nav className="mx-auto flex rounded-full bg-slate-100 p-1 text-sm">
+        {(
+          [
+            ["dashboard", "Dashboard"],
+            ["galeri", "Galeri Template"],
+          ] as ["dashboard" | "galeri", string][]
+        ).map(([nilai, label]) => (
+          <button
+            key={nilai}
+            onClick={() => onPindah(nilai)}
+            className={`rounded-full px-4 py-1 font-medium transition ${
+              tampilan === nilai
+                ? "bg-[#6366F1] text-white"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+      <button
+        onClick={onBuatBaru}
+        className="rounded-full bg-[#F59E0B] px-4 py-1.5 text-sm font-bold text-slate-900 transition hover:bg-amber-400"
+      >
+        Buat Website Baru
+      </button>
+    </header>
+  );
+}
+
+/** Mini pratinjau halaman dari mesin Wasm, diperkecil untuk kartu. */
+function MiniPratinjau({
+  dokumen,
+  mesinSiap,
+}: {
+  dokumen: Dokumen;
+  mesinSiap: boolean;
+}) {
+  const html = useMemo(
+    () => (mesinSiap ? render(JSON.stringify(dokumen)) : ""),
+    [mesinSiap, dokumen],
+  );
+  return (
+    <div className="pointer-events-none h-40 overflow-hidden bg-white">
+      {html ? (
+        <div
+          className="w-[200%] origin-top-left scale-50"
+          // HTML keluaran mesin render kita sendiri; teks pengguna
+          // sudah di-escape di sisi Rust (lihat crates/engine).
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
+      ) : (
+        <p className="p-4 text-sm text-slate-400">Memuat pratinjau…</p>
+      )}
+    </div>
+  );
+}
+
+function formatDiubah(epochMs: number): string {
+  return new Date(epochMs).toLocaleString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+/** Dashboard: grid kartu proyek tersimpan di browser ini. */
+function Dashboard({
+  proyekSemua,
+  mesinSiap,
+  onBuka,
+  onHapus,
+  onBuatBaru,
+  onKeGaleri,
+}: {
+  proyekSemua: Proyek[];
+  mesinSiap: boolean;
+  onBuka: (p: Proyek) => void;
+  onHapus: (p: Proyek) => void;
+  onBuatBaru: () => void;
+  onKeGaleri: () => void;
+}) {
+  const terurut = [...proyekSemua].sort((a, b) => b.diubah - a.diubah);
+  return (
+    <main className="mx-auto max-w-6xl px-6 py-8">
+      <h1 className="text-2xl font-extrabold text-slate-800">
+        Website Kamu
+      </h1>
+      <p className="mt-1 text-sm text-slate-500">
+        Semua proyek tersimpan otomatis di browser ini — tidak ada
+        server yang menyimpan datamu.
+      </p>
+      {terurut.length === 0 ? (
+        <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
+          <p className="font-semibold text-slate-700">
+            Belum ada proyek nih.
+          </p>
+          <p className="mt-1 text-sm text-slate-500">
+            Buat website baru dari nol, atau mulai dari template siap
+            pakai.
+          </p>
+          <div className="mt-4 flex justify-center gap-3">
+            <button
+              onClick={onBuatBaru}
+              className="rounded-full bg-[#F59E0B] px-4 py-2 text-sm font-bold text-slate-900 transition hover:bg-amber-400"
+            >
+              Buat Website Baru
+            </button>
+            <button
+              onClick={onKeGaleri}
+              className="rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-[#6366F1] hover:text-[#6366F1]"
+            >
+              Lihat Template
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {terurut.map((proyek) => (
+            <article
+              key={proyek.id}
+              className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"
+            >
+              <MiniPratinjau
+                mesinSiap={mesinSiap}
+                dokumen={{
+                  judul: proyek.nama,
+                  tema: temaDariId(proyek.temaId).tema,
+                  blok: proyek.blok,
+                }}
+              />
+              <div className="border-t border-slate-100 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <h2 className="font-bold text-slate-800">
+                    {proyek.nama}
+                  </h2>
+                  <span className="shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-[#6366F1]">
+                    Ditenagai WebAssembly
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-slate-400">
+                  Terakhir diubah {formatDiubah(proyek.diubah)} · Tema{" "}
+                  {temaDariId(proyek.temaId).nama}
+                </p>
+                <div className="mt-3 flex gap-2">
+                  <button
+                    onClick={() => onBuka(proyek)}
+                    className="flex-1 rounded-full bg-[#6366F1] px-4 py-2 text-sm font-bold text-white transition hover:bg-indigo-500"
+                  >
+                    Buka di Editor
+                  </button>
+                  <button
+                    onClick={() => onHapus(proyek)}
+                    title={`Hapus proyek ${proyek.nama}`}
+                    className="rounded-full border border-red-200 px-3 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50"
+                  >
+                    Hapus
+                  </button>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </main>
+  );
+}
+
+/** Galeri template siap pakai. */
+function GaleriTemplate({
+  mesinSiap,
+  onPakai,
+}: {
+  mesinSiap: boolean;
+  onPakai: (t: Template) => void;
+}) {
+  return (
+    <main className="mx-auto max-w-6xl px-6 py-8">
+      <h1 className="text-2xl font-extrabold text-slate-800">
+        Galeri Template
+      </h1>
+      <p className="mt-1 text-sm text-slate-500">
+        Pilih template, langsung jadi proyek baru yang bisa kamu edit
+        sesukamu.
+      </p>
+      <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {DAFTAR_TEMPLATE.map((template) => (
+          <article
+            key={template.id}
+            className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"
+          >
+            <MiniPratinjau
+              mesinSiap={mesinSiap}
+              dokumen={{
+                judul: template.nama,
+                tema: temaDariId(template.temaId).tema,
+                blok: template.blok,
+              }}
+            />
+            <div className="border-t border-slate-100 p-4">
+              <div className="flex items-start justify-between gap-2">
+                <h2 className="font-bold text-slate-800">
+                  {template.nama}
+                </h2>
+                {template.unggulan && (
+                  <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700">
+                    Unggulan
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 text-sm text-slate-500">
+                {template.deskripsi}
+              </p>
+              <p className="mt-1 text-xs text-slate-400">
+                Tema {temaDariId(template.temaId).nama}
+              </p>
+              <button
+                onClick={() => onPakai(template)}
+                className="mt-3 w-full rounded-full bg-[#6366F1] px-4 py-2 text-sm font-bold text-white transition hover:bg-indigo-500"
+              >
+                Pakai Template
+              </button>
+            </div>
+          </article>
+        ))}
+      </div>
+    </main>
   );
 }
 

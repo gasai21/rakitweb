@@ -194,16 +194,67 @@ di sini):
   gerak parallax secara visual, dan `docker compose up` /
   `docker build` (Docker tidak ada di VM ini).
 
-Berikutnya: **Tahap 4** — dashboard multi-proyek (IndexedDB),
-galeri template (termasuk Portofolio Developer), tema siap pakai,
-edit blok bersarang di kolom, blok Gambar/Galeri.
+Berikutnya: **Tahap 4** — dashboard multi-proyek, galeri template
+(termasuk Portofolio Developer), tema siap pakai. *(Selesai 13 Des
+2026, lihat di bawah.)*
+
+## Tahap 4 — Dashboard multi-proyek, galeri template, tema
+
+**13 Desember 2026.** Aplikasi sekarang punya tiga tampilan
+(dashboard ↔ galeri template ↔ editor, navigasi sederhana di dalam
+aplikasi tanpa router eksternal):
+
+- **Dashboard:** halaman awal dengan grid kartu proyek — mini
+  pratinjau dari mesin Wasm, nama, "Terakhir diubah", badge
+  "Ditenagai WebAssembly", tombol "Buat Website Baru", buka proyek
+  masuk editor, hapus proyek dengan konfirmasi. Nama proyek bisa
+  diganti langsung di toolbar editor.
+- **Penyimpanan multi-proyek:** daftar proyek + isi blok + tema tiap
+  proyek di `localStorage` (`rakitweb:proyek-semua`); autosave
+  editor sekarang per proyek. Autosave satu proyek Tahap 2–3
+  dimigrasi otomatis jadi proyek awal "Portofolio Xenoo". Pindah ke
+  IndexedDB menyusul. Data tetap hanya di perangkat pengguna.
+- **Galeri Template:** 4 template susunan blok nyata yang langsung
+  bisa diedit — Portofolio Developer (unggulan), Landing Page
+  Produk, Profil Bisnis, Blog Pribadi. "Pakai Template" membuat
+  proyek baru dari salinan template.
+- **Tema:** 4 tema per proyek, tersimpan — Indigo Modern (bawaan),
+  Hijau Segar, Hangat Krem (font Georgia), Gelap Elegan. Tema masuk
+  JSON dokumen (`warnaUtama/warnaLatar/warnaTeks/warnaAksen/font` di
+  `packages/shared`, field baru opsional) dan mesin menerapkannya
+  sebagai variabel CSS `--rakitweb-*` di pratinjau plus warna
+  latar/teks/font yang sama di CSS file ekspor — konsisten satu
+  jalur render. Warna/font tema divalidasi di mesin.
+
+Verifikasi (13 Des 2026, VM yang sama — Docker tetap tidak tersedia
+di sini):
+
+- `cargo test`: **9/9 lulus** (8 lama + tema sebagai variabel CSS,
+  ekspor bertema, dokumen lama tanpa field tema baru, warna/font
+  tema jahat ditolak).
+- `wasm-pack build --target web --release`: **berhasil**, modul
+  290 KB (gzip ±75 KB).
+- Mesin dijalankan di Node dengan tema Gelap Elegan: variabel
+  `--rakitweb-latar/utama` ada di render, ekspor memuat
+  `background:#111827;color:#F9FAFB` + font Inter + hasil render
+  identik, tanpa CDN. Semua cek lulus.
+- `npm run build`: **berhasil** (TypeScript strict bersih; bundle
+  JS 308,93 KB, gzip 96,80 KB). `dist/` disajikan statis: index
+  **200**, aset .wasm **200** (290.104 byte).
+- Belum terverifikasi: tampilan visual dashboard/galeri/editor di
+  browser sungguhan dan `docker compose up` / `docker build`
+  (Docker tidak ada di VM ini).
+
+Berikutnya: edit blok bersarang di kolom, blok Gambar/Galeri,
+pindah penyimpanan ke IndexedDB, lalu Tahap 5 publish demo.
+Publish langsung dari aplikasi dan login/cloud di luar MVP.
 
 ## Tahap berikutnya (rencana)
 
 - **Tahap 1** — editor + blok dasar + baris/kolom + pratinjau. ✅
 - **Tahap 2** — drag-and-drop penuh + autosave localStorage. ✅
 - **Tahap 3** — ekspor HTML satu file + parallax visual. ✅
-- **Tahap 4** — dashboard multi-proyek (IndexedDB), galeri
-  template, tema siap pakai, edit blok bersarang di kolom,
-  blok Gambar/Galeri.
+- **Tahap 4** — dashboard multi-proyek (localStorage), galeri
+  template, tema siap pakai. ✅ (Edit blok bersarang di kolom,
+  blok Gambar/Galeri, dan IndexedDB menyusul.)
 - **Tahap 5** — publish demo ke Cloudflare Pages + dokumentasi.
