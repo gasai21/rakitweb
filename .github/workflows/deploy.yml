@@ -1,0 +1,71 @@
+# Deploy RakitWeb ke Cloudflare Pages.
+#
+# Kenapa lewat GitHub Actions, bukan build bawaan Cloudflare Pages?
+# Build RakitWeb butuh Rust + wasm-pack (mesin) lalu Node (editor),
+# dan image build Cloudflare Pages tidak menyediakan Rust/wasm-pack.
+# Jadi Actions yang membangun, hasilnya (apps/web/dist) yang di-deploy
+# ke Cloudflare Pages pakai wrangler.
+#
+# Secrets yang dibutuhkan di repo (Settings -> Secrets and variables
+# -> Actions): CLOUDFLARE_API_TOKEN dan CLOUDFLARE_ACCOUNT_ID.
+# Proyek Pages bernama "rakitweb" harus sudah dibuat di Cloudflare.
+
+name: Deploy ke Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  deployments: write
+
+concurrency:
+  group: deploy-cloudflare-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Siapkan Rust + target WebAssembly
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.85.0"
+          targets: wasm32-unknown-unknown
+
+      - name: Pasang wasm-pack
+        run: |
+          curl -sSfL https://github.com/rustwasm/wasm-pack/releases/download/v0.13.1/wasm-pack-v0.13.1-x86_64-unknown-linux-musl.tar.gz \
+            | tar -xz -C /usr/local/bin --strip-components=1 wasm-pack-v0.13.1-x86_64-unknown-linux-musl/wasm-pack
+          wasm-pack --version
+
+      - name: Build mesin Rust -> WebAssembly
+        run: >
+          wasm-pack build crates/engine --target web --release
+          --out-dir "$GITHUB_WORKSPACE/apps/web/src/wasm"
+
+      - name: Siapkan Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Build editor
+        working-directory: apps/web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Deploy ke Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+          command: pages deploy apps/web/dist --project-name=rakitweb --branch=main
