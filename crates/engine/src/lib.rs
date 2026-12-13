@@ -102,14 +102,15 @@ pub fn ekspor(dokumen_json: &str) -> String {
 fn css_ekspor(tema: &TemaTerap) -> String {
     format!(
         "*{{box-sizing:border-box}}\
-body{{margin:0;background:{latar};color:{teks};\
+html,body{{margin:0;padding:0;width:100%;overflow-x:hidden}}\
+body{{background:{latar};color:{teks};\
 font-family:'{font}',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;\
 -webkit-font-smoothing:antialiased}}\
-.rakitweb-halaman{{max-width:960px;margin:0 auto;padding:8px 20px 40px}}\
+.rakitweb-halaman{{width:100%;max-width:960px;margin:0 auto;padding:0;overflow-x:hidden}}\
+.rakitweb-halaman>section{{border-radius:0!important;max-width:100%}}\
 img{{max-width:100%;height:auto}}\
 [data-parallax]{{background-repeat:no-repeat}}\
 @media (max-width:640px){{\
-.rakitweb-halaman{{padding:4px 12px 32px}}\
 h1{{font-size:28px!important}}}}\
 @media (prefers-reduced-motion:reduce){{\
 *{{animation:none!important;transition:none!important}}}}",
@@ -408,7 +409,7 @@ fn render_dokumen(json: &str) -> Result<String, String> {
     let mut html = String::new();
     // Variabel CSS tema: satu sumber warna untuk pratinjau & ekspor.
     html.push_str(&format!(
-        "<section style=\"--rakitweb-utama:{utama};--rakitweb-latar:{latar};--rakitweb-teks:{teks};--rakitweb-aksen:{aksen};font-family:'{font}',sans-serif;background:{latar};color:{teks};border-radius:16px;padding:4px 16px;overflow:hidden\">",
+        "<section style=\"--rakitweb-utama:{utama};--rakitweb-latar:{latar};--rakitweb-teks:{teks};--rakitweb-aksen:{aksen};font-family:'{font}',sans-serif;background:{latar};color:{teks};border-radius:16px;padding:4px 16px;overflow:hidden;width:100%;max-width:100%;box-sizing:border-box\">",
         utama = tema.utama,
         latar = tema.latar,
         teks = tema.teks,
@@ -571,18 +572,18 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String) {
                 // Varian dua sisi: teks kiri, foto kanan (landing page).
                 Some(g) if !g.is_empty() => {
                     html.push_str(&format!(
-                        "<header{} style=\"{bg}color:{warna_teks};padding:40px 32px;border-radius:16px;margin:16px 0;display:flex;gap:32px;flex-wrap:wrap;align-items:center\">",
+                        "<header{} style=\"{bg}color:{warna_teks};padding:clamp(24px,6%,40px) clamp(20px,5%,32px);border-radius:16px;margin:16px 0;display:flex;gap:24px;flex-wrap:wrap;align-items:center;box-sizing:border-box;max-width:100%\">",
                         atribut_parallax(parallax)
                     ));
                     html.push_str(&format!(
-                        "<div style=\"flex:1 1 320px;min-width:260px\">{label_html}<h1 style=\"margin:0;font-size:42px;line-height:1.15;{font_judul}\">{}</h1>{peran_html}{tombol_html}</div>",
+                        "<div style=\"flex:1 1 300px;min-width:min(260px,100%);box-sizing:border-box\">{label_html}<h1 style=\"margin:0;font-size:clamp(30px,7vw,42px);line-height:1.15;{font_judul}\">{}</h1>{peran_html}{tombol_html}</div>",
                         escape(nama)
                     ));
-                    html.push_str("<div style=\"flex:1 1 320px;min-width:260px\">");
+                    html.push_str("<div style=\"flex:1 1 300px;min-width:min(260px,100%);box-sizing:border-box\">");
                     html.push_str(&elemen_gambar(
                         g,
                         nama,
-                        "width:100%;height:340px;object-fit:cover;border-radius:24px;display:block",
+                        "width:100%;height:auto;aspect-ratio:4/3;max-height:340px;object-fit:cover;border-radius:24px;display:block",
                     ));
                     html.push_str("</div></header>");
                 }
@@ -738,7 +739,7 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String) {
             let terang = background.is_none() || background_terang(background);
             let warna_teks = if terang { tema.teks.as_str() } else { "#fff" };
             html.push_str(&format!(
-                "<nav{} style=\"{bg}color:{warna_teks};margin:-4px -16px 0;padding:16px 32px;display:flex;align-items:center;gap:24px;flex-wrap:wrap;border-bottom:1px solid rgba(0,0,0,.08)\">",
+                "<nav{} style=\"{bg}color:{warna_teks};margin:-4px -16px 0;padding:16px clamp(16px,4%,32px);display:flex;align-items:center;gap:16px 24px;flex-wrap:wrap;box-sizing:border-box;max-width:100%;border-bottom:1px solid rgba(0,0,0,.08)\">",
                 atribut_parallax(parallax)
             ));
             html.push_str(&format!(
@@ -904,7 +905,7 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String) {
             );
             for k in kolom {
                 html.push_str(
-                    "<div style=\"flex:1 1 180px;min-width:160px\">",
+                    "<div style=\"flex:1 1 180px;min-width:min(160px,100%);box-sizing:border-box\">",
                 );
                 html.push_str(&format!(
                     "<h4 style=\"margin:0 0 14px;font-size:17px;{}\">{}</h4>",
@@ -953,7 +954,7 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String) {
                     100.0 / kolom.len().max(1) as f64
                 };
                 html.push_str(&format!(
-                    "<div style=\"flex:1 1 {persen:.1}%;min-width:160px;box-sizing:border-box\">"
+                    "<div style=\"flex:1 1 {persen:.1}%;min-width:min(160px,100%);box-sizing:border-box\">"
                 ));
                 for b in &k.blok {
                     render_blok(b, tema, html);
@@ -1299,6 +1300,71 @@ mod tests {
         assert!(!html.contains("javascript:"));
         assert!(html.contains("Gambar Jahat"));
         assert!(ekspor(json).contains(&html));
+    }
+
+    #[test]
+    fn baris_kolom_berisi_blok_anak_beragam() {
+        // Kolom baris dapat diisi Teks, Gambar, Tombol, dan Kartu;
+        // seluruhnya dirender bersarang dan ikut ke ekspor.
+        let json = r##"{
+            "judul": "Kolom",
+            "tema": { "warnaUtama": "#6366F1", "font": "Inter" },
+            "blok": [{ "jenis": "baris", "kolom": [
+                { "lebar": 50, "blok": [
+                    { "jenis": "teks", "isi": "Teks <b>anak</b>" },
+                    { "jenis": "tombol", "teks": "Klik Anak", "tautan": "#" }
+                ] },
+                { "lebar": 50, "blok": [
+                    { "jenis": "gambar",
+                      "sumber": "https://images.unsplash.com/photo-1498837167922-ddd27525d352",
+                      "keterangan": "Gambar anak" },
+                    { "jenis": "proyek", "judul": "Kartu Anak",
+                      "deskripsi": "Isi kartu di kolom." }
+                ] }
+            ] }]
+        }"##;
+        let html = render(json);
+        assert!(html.contains("Teks &lt;b&gt;anak&lt;/b&gt;"));
+        assert!(html.contains("Klik Anak"));
+        assert!(html.contains("Gambar anak"));
+        assert!(html.contains("Kartu Anak"));
+        assert!(ekspor(json).contains(&html));
+    }
+
+    #[test]
+    fn ekspor_tanpa_overflow_horizontal() {
+        // Fondasi ekspor: reset margin, wadah selebar layar tanpa
+        // padding samping, dan larangan overflow horizontal —
+        // background section menempel rapi ke tepi wadah.
+        let json = r##"{
+            "judul": "Rapi",
+            "tema": { "warnaUtama": "#2E6B34", "font": "Inter",
+                      "warnaLatar": "#F7FAF3" },
+            "blok": [
+                { "jenis": "navbar", "logo": "OrganikKu",
+                  "menu": ["Beranda"] },
+                { "jenis": "hero", "nama": "Segar",
+                  "gambar": "https://images.unsplash.com/photo-1542838132-92c53300491e",
+                  "background": { "jenis": "warna", "warna": "#E8F3E2" } },
+                { "jenis": "footer-kolom",
+                  "kolom": [{ "judul": "Tentang", "isi": ["Kami"] }],
+                  "background": { "jenis": "warna", "warna": "#1E4634" } }
+            ]
+        }"##;
+        let html = ekspor(json);
+        assert!(html.contains(
+            "html,body{margin:0;padding:0;width:100%;overflow-x:hidden}"
+        ));
+        assert!(html.contains(
+            ".rakitweb-halaman{width:100%;max-width:960px;margin:0 auto;padding:0;overflow-x:hidden}"
+        ));
+        assert!(html.contains(
+            ".rakitweb-halaman>section{border-radius:0!important;max-width:100%}"
+        ));
+        // Hero HP: gambar menumpuk dengan rasio aspek, bukan tinggi tetap.
+        assert!(html.contains("aspect-ratio:4/3"));
+        assert!(!html.contains(";height:340px"));
+        assert!(html.contains("min-width:min(260px,100%)"));
     }
 
     #[test]

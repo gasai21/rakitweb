@@ -461,3 +461,43 @@ berhasil dan aset aplikasi serta modul WebAssembly terlayani dengan
 status 200 pada penyajian lokal; kelas tata letak terkonfirmasi pada
 hasil build. Verifikasi visual pada browser terjadwal pada tahap
 rilis berikutnya.
+
+## Perbaikan hasil pengujian — Drag, hero HP, ekspor, dan isi kolom Baris
+
+**13 Desember 2026.** Status: Selesai. Perbaikan berdasarkan hasil
+pengujian pemilik proyek pada demo terpublikasi:
+
+- **Drag-and-drop:** jarak aktivasi pointer ditingkatkan menjadi 8px
+  agar klik tidak langsung menjadi drag, deteksi tabrakan memakai
+  `closestCenter`, DragOverlay dilengkapi animasi pelepasan
+  (drop animation) dan indikator posisi jatuh pada daftar susunan
+  diperjelas. Blok yang diseret mengikuti kursor hingga dilepas.
+- **Hero dua sisi pada layar sempit:** gambar menumpuk di bawah teks
+  dengan rasio aspek 4:3, `object-fit: cover`, dan tinggi maksimum
+  340px, menggantikan tinggi tetap yang terasa janggal pada
+  pratinjau HP. Padding dan ukuran judul hero menyesuaikan lebar
+  layar; lebar minimum kolom hero, baris, dan footer dibatasi
+  `min(…, 100%)` agar tidak memaksa luapan horizontal.
+- **Ekspor HTML:** fondasi CSS dokumen ekspor menetapkan reset
+  margin dan padding `html`/`body`, larangan overflow horizontal,
+  wadah halaman selebar layar tanpa padding samping, dan section
+  halaman rata tepi wadah tanpa sudut membulat, sehingga warna
+  background menempel rapi dan tidak meluber.
+- **Isi kolom Baris:** setiap kolom blok Baris kini dapat diisi blok
+  anak Teks, Gambar, Tombol, dan Kartu dari panel pengaturan kolom —
+  tambah, sunting isi, geser urutan, dan hapus blok anak. Kartu
+  Produk yang berasal dari template juga dapat disunting isinya.
+  Mesin merender blok anak di dalam kolom sehingga pratinjau dan
+  ekspor konsisten; definisi `Kolom.blok` pada `packages/shared`
+  telah mendukung susunan ini dan tidak memerlukan perubahan tipe.
+
+Verifikasi (13 Desember 2026, lingkungan pengembangan yang sama):
+
+- `cargo test`: **14/14 lulus**, termasuk pengujian baru kolom baris
+  berisi blok anak beragam dan ekspor tanpa overflow horizontal.
+- `wasm-pack build --target web --release`: **berhasil**.
+- `npm run build`: **berhasil** (TypeScript strict bersih).
+- Mesin dijalankan di Node dan `dist/` disajikan statis: index
+  **200** dan aset .wasm **200**.
+- Verifikasi visual interaksi drag dan tampilan HP pada browser
+  terjadwal pada tahap rilis berikutnya.

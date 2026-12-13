@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  closestCenter,
   DndContext,
   DragOverlay,
   KeyboardSensor,
@@ -1135,10 +1136,11 @@ export default function App() {
   }
 
   /* ── Drag-and-drop (dnd-kit) ────────────────────────────────────
-   * Jarak aktivasi 4px supaya klik biasa (tambah/pilih blok) tetap
-   * bekerja dan tidak tertelan drag. */
+   * Jarak aktivasi 8px supaya klik biasa (tambah/pilih blok) tetap
+   * bekerja dan drag tidak terasa langsung terlepas; blok baru
+   * benar-benar terangkat setelah kursor bergerak cukup jauh. */
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     }),
@@ -1306,6 +1308,7 @@ export default function App() {
   return (
     <DndContext
       sensors={sensors}
+      collisionDetection={closestCenter}
       onDragStart={saatDragMulai}
       onDragEnd={saatDragSelesai}
       onDragCancel={() => setSedangDrag(null)}
@@ -1528,10 +1531,15 @@ export default function App() {
         </aside>
       </div>
     </div>
-    <DragOverlay>
+    <DragOverlay
+      dropAnimation={{
+        duration: 220,
+        easing: "cubic-bezier(0.18, 0.67, 0.6, 1.22)",
+      }}
+    >
       {labelDrag ? (
-        <div className="rounded-xl bg-[#6366F1] px-4 py-2 text-sm font-semibold text-white shadow-lg">
-          {labelDrag}
+        <div className="cursor-grabbing rounded-xl bg-[#6366F1] px-4 py-2 text-sm font-semibold whitespace-nowrap text-white shadow-2xl ring-2 ring-white/60">
+          ⠿ {labelDrag}
         </div>
       ) : null}
     </DragOverlay>
@@ -1880,7 +1888,7 @@ function ItemSusunan({
       ref={setNodeRef}
       style={{
         transform: CSS.Transform.toString(transform),
-        transition,
+        transition: transition ?? "transform 200ms ease",
       }}
       className={`flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm ${
         terpilih
@@ -1888,7 +1896,7 @@ function ItemSusunan({
           : "text-slate-700 hover:bg-slate-50"
       } ${isDragging ? "opacity-40" : ""} ${
         isOver && !isDragging
-          ? "shadow-[inset_0_2px_0_0_#6366F1]"
+          ? "bg-indigo-50 shadow-[inset_0_3px_0_0_#6366F1]"
           : ""
       }`}
     >
@@ -2425,7 +2433,21 @@ function PanelPengaturan({
   );
 }
 
-/** Pengaturan khusus baris: rasio lebar + isi teks tiap kolom. */
+/** Jenis blok anak yang dapat ditambahkan ke kolom baris. */
+const JENIS_ANAK: { jenis: Blok["jenis"]; label: string }[] = [
+  { jenis: "teks", label: "+ Teks" },
+  { jenis: "gambar", label: "+ Gambar" },
+  { jenis: "tombol", label: "+ Tombol" },
+  { jenis: "proyek", label: "+ Kartu" },
+];
+
+/**
+ * Pengaturan khusus baris: rasio lebar + isi setiap kolom.
+ * Setiap kolom dapat diisi blok anak (Teks, Gambar, Tombol, Kartu):
+ * tambah dari tombol di bawah kolom, sunting isinya langsung,
+ * geser urutan, dan hapus. Mesin merender blok anak di dalam kolom,
+ * sehingga pratinjau dan ekspor tetap konsisten.
+ */
 function PengaturanBaris({
   blok,
   onUbah,
@@ -2452,11 +2474,11 @@ function PengaturanBaris({
     });
   }
 
-  function aturIsiKolom(indeks: number, isi: string) {
+  function ubahKolom(indeks: number, anak: Blok[]) {
     onUbah({
       ...blok,
       kolom: blok.kolom.map((k, i) =>
-        i === indeks ? { ...k, blok: [{ jenis: "teks" as const, isi }] } : k,
+        i === indeks ? { ...k, blok: anak } : k,
       ),
     });
   }
@@ -2476,27 +2498,254 @@ function PengaturanBaris({
           </select>
         </KolomIsian>
       )}
-      {blok.kolom.map((kolom, i) => {
-        const isiTeks =
-          kolom.blok.length === 1 && kolom.blok[0].jenis === "teks"
-            ? kolom.blok[0].isi
-            : null;
-        return isiTeks !== null ? (
-          <KolomIsian key={i} label={`Isi kolom ${i + 1}`}>
+      {blok.kolom.map((kolom, i) => (
+        <div
+          key={i}
+          className="mb-4 rounded-xl border border-slate-200 p-3"
+        >
+          <p className="mb-2 text-sm font-semibold text-slate-700">
+            Kolom {i + 1}
+          </p>
+          {kolom.blok.length === 0 && (
+            <p className="mb-2 text-sm text-slate-400">
+              Kolom kosong — tambahkan blok anak di bawah ini.
+            </p>
+          )}
+          {kolom.blok.map((anak, j) => (
+            <PengaturanBlokAnak
+              key={j}
+              blok={anak}
+              pertama={j === 0}
+              terakhir={j === kolom.blok.length - 1}
+              onUbah={(baru) =>
+                ubahKolom(
+                  i,
+                  kolom.blok.map((b, k) => (k === j ? baru : b)),
+                )
+              }
+              onGeser={(arah) => {
+                const salin = [...kolom.blok];
+                const tujuan = j + arah;
+                if (tujuan < 0 || tujuan >= salin.length) return;
+                [salin[j], salin[tujuan]] = [salin[tujuan], salin[j]];
+                ubahKolom(i, salin);
+              }}
+              onHapus={() =>
+                ubahKolom(
+                  i,
+                  kolom.blok.filter((_, k) => k !== j),
+                )
+              }
+            />
+          ))}
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {JENIS_ANAK.map(({ jenis, label }) => (
+              <button
+                key={jenis}
+                onClick={() =>
+                  ubahKolom(i, [...kolom.blok, blokBaru(jenis)])
+                }
+                title={`Tambah blok ${label.slice(2)} ke kolom ${i + 1}`}
+                className="rounded-full border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:border-[#6366F1] hover:bg-indigo-50 hover:text-[#6366F1]"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** Penyunting satu blok anak di dalam kolom baris. */
+function PengaturanBlokAnak({
+  blok,
+  pertama,
+  terakhir,
+  onUbah,
+  onGeser,
+  onHapus,
+}: {
+  blok: Blok;
+  pertama: boolean;
+  terakhir: boolean;
+  onUbah: (blok: Blok) => void;
+  onGeser: (arah: -1 | 1) => void;
+  onHapus: () => void;
+}) {
+  return (
+    <div className="mb-3 rounded-lg bg-slate-50 p-2.5">
+      <div className="mb-2 flex items-center gap-1">
+        <span className="min-w-0 flex-1 truncate text-xs font-bold text-slate-600">
+          {labelBlok(blok)}
+        </span>
+        <button
+          onClick={() => onGeser(-1)}
+          disabled={pertama}
+          title="Naikkan blok anak"
+          className="rounded px-1 text-slate-400 hover:text-[#6366F1] disabled:opacity-30"
+        >
+          ↑
+        </button>
+        <button
+          onClick={() => onGeser(1)}
+          disabled={terakhir}
+          title="Turunkan blok anak"
+          className="rounded px-1 text-slate-400 hover:text-[#6366F1] disabled:opacity-30"
+        >
+          ↓
+        </button>
+        <button
+          onClick={onHapus}
+          title="Hapus blok anak"
+          className="rounded px-1 text-slate-400 hover:text-red-600"
+        >
+          ✕
+        </button>
+      </div>
+
+      {blok.jenis === "teks" && (
+        <>
+          <KolomIsian label="Gaya teks">
+            <select
+              className={KELAS_ISIAN}
+              value={blok.gaya ?? "biasa"}
+              onChange={(e) =>
+                onUbah({
+                  ...blok,
+                  gaya: e.target.value as "biasa" | "judul",
+                })
+              }
+            >
+              <option value="biasa">Paragraf biasa</option>
+              <option value="judul">Judul bagian</option>
+            </select>
+          </KolomIsian>
+          <KolomIsian label="Isi teks">
             <textarea
               className={KELAS_ISIAN}
               rows={3}
-              value={isiTeks}
-              onChange={(e) => aturIsiKolom(i, e.target.value)}
+              value={blok.isi}
+              onChange={(e) => onUbah({ ...blok, isi: e.target.value })}
             />
           </KolomIsian>
-        ) : (
-          <p key={i} className="mb-3 text-sm text-slate-400">
-            Kolom {i + 1} berisi {kolom.blok.map(labelBlok).join(", ")} —
-            edit isinya menyusul saat blok bersarang bisa dipilih.
+        </>
+      )}
+
+      {blok.jenis === "gambar" && (
+        <>
+          <KolomIsian label="URL gambar">
+            <input
+              className={KELAS_ISIAN}
+              value={blok.sumber}
+              placeholder="https://…"
+              onChange={(e) => onUbah({ ...blok, sumber: e.target.value })}
+            />
+          </KolomIsian>
+          <KolomIsian label="Keterangan / teks alternatif">
+            <input
+              className={KELAS_ISIAN}
+              value={blok.keterangan ?? ""}
+              onChange={(e) =>
+                onUbah({ ...blok, keterangan: e.target.value })
+              }
+            />
+          </KolomIsian>
+        </>
+      )}
+
+      {blok.jenis === "tombol" && (
+        <>
+          <KolomIsian label="Teks tombol">
+            <input
+              className={KELAS_ISIAN}
+              value={blok.teks}
+              onChange={(e) => onUbah({ ...blok, teks: e.target.value })}
+            />
+          </KolomIsian>
+          <KolomIsian label="Tautan">
+            <input
+              className={KELAS_ISIAN}
+              value={blok.tautan ?? ""}
+              onChange={(e) => onUbah({ ...blok, tautan: e.target.value })}
+            />
+          </KolomIsian>
+        </>
+      )}
+
+      {blok.jenis === "proyek" && (
+        <>
+          <KolomIsian label="URL gambar kartu (opsional)">
+            <input
+              className={KELAS_ISIAN}
+              value={blok.gambar ?? ""}
+              onChange={(e) => onUbah({ ...blok, gambar: e.target.value })}
+            />
+          </KolomIsian>
+          <KolomIsian label="Judul kartu">
+            <input
+              className={KELAS_ISIAN}
+              value={blok.judul}
+              onChange={(e) => onUbah({ ...blok, judul: e.target.value })}
+            />
+          </KolomIsian>
+          <KolomIsian label="Deskripsi">
+            <textarea
+              className={KELAS_ISIAN}
+              rows={2}
+              value={blok.deskripsi ?? ""}
+              onChange={(e) =>
+                onUbah({ ...blok, deskripsi: e.target.value })
+              }
+            />
+          </KolomIsian>
+          <KolomIsian label="Tautan (opsional)">
+            <input
+              className={KELAS_ISIAN}
+              value={blok.tautan ?? ""}
+              onChange={(e) => onUbah({ ...blok, tautan: e.target.value })}
+            />
+          </KolomIsian>
+        </>
+      )}
+
+      {blok.jenis === "produk" && (
+        <>
+          <KolomIsian label="URL foto produk">
+            <input
+              className={KELAS_ISIAN}
+              value={blok.gambar ?? ""}
+              onChange={(e) => onUbah({ ...blok, gambar: e.target.value })}
+            />
+          </KolomIsian>
+          <KolomIsian label="Nama produk">
+            <input
+              className={KELAS_ISIAN}
+              value={blok.nama}
+              onChange={(e) => onUbah({ ...blok, nama: e.target.value })}
+            />
+          </KolomIsian>
+          <KolomIsian label="Harga">
+            <input
+              className={KELAS_ISIAN}
+              value={blok.harga}
+              onChange={(e) => onUbah({ ...blok, harga: e.target.value })}
+            />
+          </KolomIsian>
+        </>
+      )}
+
+      {blok.jenis !== "teks" &&
+        blok.jenis !== "gambar" &&
+        blok.jenis !== "tombol" &&
+        blok.jenis !== "proyek" &&
+        blok.jenis !== "produk" && (
+          <p className="text-xs text-slate-400">
+            Blok ini berasal dari template; isinya tampil di pratinjau
+            dan dapat dihapus atau digeser dari sini.
           </p>
-        );
-      })}
-    </>
+        )}
+    </div>
   );
 }
