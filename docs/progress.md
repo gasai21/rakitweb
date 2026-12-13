@@ -605,3 +605,26 @@ berdampingan dan aturan menumpuk pada ekspor; ekspor Baris empat
 kolom dibuktikan di Node; `npm run build` berhasil; `dist/`
 disajikan statis dengan index dan aset .wasm berstatus 200.
 Verifikasi visual pada browser terjadwal pada tahap rilis berikutnya.
+
+## Optimasi rasa drag-and-drop editor
+
+**13 Desember 2026.** Status: Selesai.
+
+- Sensor dipisah per perangkat: mouse memakai jarak aktivasi 4px
+  (klik tetap bekerja, drag segera mengikuti kursor); sentuh memakai
+  tahan 200ms dengan toleransi 6px sehingga geser biasa tetap
+  menggulir panel dan kanvas di HP tanpa memulai drag.
+- Deteksi posisi jatuh mengikuti kursor persis (`pointerWithin`,
+  cadangan `closestCenter`), pengukuran area jatuhan selalu
+  diperbarui, dan gulir otomatis aktif di tepi area.
+- Urutan blok berubah langsung saat blok diseret melewati blok lain,
+  dengan transisi geser 220ms dan indikator posisi jatuh di sisi
+  atas-bawah; bayangan blok yang diseret berukuran tetap tanpa
+  penskalaan dan animasi pelepasan dipersingkat.
+- Palet blok mengizinkan gulir sentuh vertikal; pegangan seret pada
+  susunan halaman diperbesar sebagai target sentuh.
+
+Verifikasi: `npm run build` berhasil (TypeScript strict bersih);
+`dist/` disajikan statis dengan index dan aset .wasm berstatus 200.
+Rasa drag pada perangkat sentuh sungguhan diverifikasi pada tahap
+rilis berikutnya.

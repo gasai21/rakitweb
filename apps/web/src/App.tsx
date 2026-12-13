@@ -4,12 +4,17 @@ import {
   DndContext,
   DragOverlay,
   KeyboardSensor,
-  PointerSensor,
+  MeasuringStrategy,
+  MouseSensor,
+  pointerWithin,
+  TouchSensor,
   useDraggable,
   useDroppable,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent,
+  type DragOverEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
 import {
@@ -1410,15 +1415,42 @@ export default function App() {
   }
 
   /* ── Drag-and-drop (dnd-kit) ────────────────────────────────────
-   * Jarak aktivasi 8px supaya klik biasa (tambah/pilih blok) tetap
-   * bekerja dan drag tidak terasa langsung terlepas; blok baru
-   * benar-benar terangkat setelah kursor bergerak cukup jauh. */
+   * Mouse: jarak aktivasi 4px agar klik tetap bekerja tetapi drag
+   * segera terasa mengikuti kursor. Sentuh: tahan 200ms sebelum
+   * drag aktif, sehingga geser biasa tetap menggulir panel/kanvas
+   * dan tidak bertabrakan dengan scroll di HP. */
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 200, tolerance: 6 },
+    }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     }),
   );
+
+  // Deteksi tabrakan mengikuti posisi kursor persis; closestCenter
+  // hanya cadangan bila kursor di celah antar-blok.
+  const deteksiTabrakan: CollisionDetection = (args) => {
+    const diDalam = pointerWithin(args);
+    return diDalam.length > 0 ? diDalam : closestCenter(args);
+  };
+
+  // Urutan berubah langsung saat blok diseret melewati blok lain,
+  // sehingga susunan bergeser mengikuti gerakan (bukan menunggu
+  // dilepas). Riwayat undo menggabungkan perubahan beruntun.
+  function saatDragDiAtas(e: DragOverEvent) {
+    const aktif = String(e.active.id);
+    const tujuan = e.over ? String(e.over.id) : null;
+    if (!tujuan || aktif === tujuan) return;
+    if (!aktif.startsWith("blok:") || !tujuan.startsWith("blok:")) return;
+    setDaftarBlok((lama) => {
+      const dari = lama.findIndex((b) => idSusunan(b.id) === aktif);
+      const ke = lama.findIndex((b) => idSusunan(b.id) === tujuan);
+      if (dari < 0 || ke < 0 || dari === ke) return lama;
+      return arrayMove(lama, dari, ke);
+    });
+  }
 
   function saatDragMulai(e: DragStartEvent) {
     setSedangDrag(String(e.active.id));
@@ -1603,8 +1635,11 @@ export default function App() {
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCenter}
+      collisionDetection={deteksiTabrakan}
+      measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
+      autoScroll={{ threshold: { x: 0.15, y: 0.15 }, acceleration: 12 }}
       onDragStart={saatDragMulai}
+      onDragOver={saatDragDiAtas}
       onDragEnd={saatDragSelesai}
       onDragCancel={() => setSedangDrag(null)}
     >
@@ -1846,13 +1881,14 @@ export default function App() {
       </div>
     </div>
     <DragOverlay
+      adjustScale={false}
       dropAnimation={{
-        duration: 220,
-        easing: "cubic-bezier(0.18, 0.67, 0.6, 1.22)",
+        duration: 160,
+        easing: "cubic-bezier(0.2, 0, 0, 1)",
       }}
     >
       {labelDrag ? (
-        <div className="cursor-grabbing rounded-xl bg-[#6366F1] px-4 py-2 text-sm font-semibold whitespace-nowrap text-white shadow-2xl ring-2 ring-white/60">
+        <div className="w-52 -rotate-1 cursor-grabbing truncate rounded-xl bg-[#6366F1] px-4 py-2.5 text-sm font-semibold whitespace-nowrap text-white shadow-2xl ring-2 ring-white/70">
           ⠿ {labelDrag}
         </div>
       ) : null}
@@ -2166,7 +2202,7 @@ function BlokPalet({
       {...attributes}
       onClick={onKlik}
       title={`Drag ${label} ke halaman, atau klik untuk menambah`}
-      className={`flex cursor-grab touch-none flex-col items-center gap-1 rounded-xl border border-slate-200 px-2 py-3 text-sm font-medium text-slate-700 transition hover:border-[#6366F1] hover:bg-indigo-50 hover:text-[#6366F1] active:cursor-grabbing ${
+      className={`flex cursor-grab touch-pan-y flex-col items-center gap-1 rounded-xl border border-slate-200 px-2 py-3 text-sm font-medium text-slate-700 transition hover:border-[#6366F1] hover:bg-indigo-50 hover:text-[#6366F1] active:cursor-grabbing ${
         isDragging ? "opacity-40" : ""
       }`}
     >
@@ -2229,15 +2265,15 @@ function ItemSusunan({
       ref={setNodeRef}
       style={{
         transform: CSS.Transform.toString(transform),
-        transition: transition ?? "transform 200ms ease",
+        transition: transition ?? "transform 220ms cubic-bezier(0.2, 0, 0, 1)",
       }}
       className={`flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm ${
         terpilih
           ? "bg-indigo-50 font-semibold text-[#6366F1] ring-1 ring-[#6366F1]"
           : "text-slate-700 hover:bg-slate-50"
-      } ${isDragging ? "opacity-40" : ""} ${
+      } ${isDragging ? "opacity-30" : ""} ${
         isOver && !isDragging
-          ? "bg-indigo-50 shadow-[inset_0_3px_0_0_#6366F1]"
+          ? "bg-indigo-50 shadow-[inset_0_3px_0_0_#6366F1,inset_0_-3px_0_0_#6366F1]"
           : ""
       }`}
     >
@@ -2245,7 +2281,7 @@ function ItemSusunan({
         {...listeners}
         {...attributes}
         title="Seret untuk mengubah urutan"
-        className="cursor-grab touch-none rounded px-0.5 text-slate-300 hover:text-[#6366F1] active:cursor-grabbing"
+        className="-m-1 cursor-grab touch-none rounded p-1.5 text-base text-slate-300 hover:text-[#6366F1] active:cursor-grabbing"
       >
         ⠿
       </button>
