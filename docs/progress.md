@@ -654,3 +654,15 @@ Verifikasi: `cargo test` 16/16 lulus; `npm run build` berhasil
 (TypeScript strict bersih); `dist/` disajikan statis dengan index
 dan aset .wasm berstatus 200. Verifikasi visual pada browser
 terjadwal pada tahap rilis berikutnya.
+
+## Penamaan blok pada editor
+
+**13 Desember 2026.** Status: Selesai.
+
+- Nama tampilan blok pada palet dikembalikan ke istilah teknis yang
+  familiar: Navbar, Hero, Teks, Gambar, Tombol, Baris/Kolom, Kartu,
+  Kartu Produk, Banner Promo, Footer, dan Footer Kolom. Penamaan yang
+  sama digunakan pada daftar susunan dan panel pengaturan.
+- Ikon, deskripsi singkat, pencarian blok, petunjuk halaman kosong,
+  duplikat blok, dan klik pratinjau untuk memilih blok tetap
+  dipertahankan.

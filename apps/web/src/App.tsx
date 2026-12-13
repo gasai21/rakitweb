@@ -758,17 +758,17 @@ const DAFTAR_BLOK: {
   ikon: string;
   deskripsi: string;
 }[] = [
-  { jenis: "navbar", label: "Menu Atas", ikon: "☰", deskripsi: "Logo dan menu di paling atas" },
-  { jenis: "hero", label: "Pembuka Besar", ikon: "▭", deskripsi: "Judul besar sambutan + foto" },
+  { jenis: "navbar", label: "Navbar", ikon: "☰", deskripsi: "Logo dan menu di paling atas" },
+  { jenis: "hero", label: "Hero", ikon: "▭", deskripsi: "Judul besar sambutan + foto" },
   { jenis: "teks", label: "Teks", ikon: "¶", deskripsi: "Paragraf atau judul bagian" },
   { jenis: "gambar", label: "Gambar", ikon: "▣", deskripsi: "Foto dari unggahan atau tautan" },
   { jenis: "tombol", label: "Tombol", ikon: "⬭", deskripsi: "Tombol yang bisa diklik" },
-  { jenis: "baris", label: "Kolom Berdampingan", ikon: "▦", deskripsi: "1–6 kolom kanan-kiri" },
-  { jenis: "proyek", label: "Kartu Info", ikon: "▤", deskripsi: "Kartu judul, isi, dan foto" },
+  { jenis: "baris", label: "Baris/Kolom", ikon: "▦", deskripsi: "1–6 kolom kanan-kiri" },
+  { jenis: "proyek", label: "Kartu", ikon: "▤", deskripsi: "Kartu judul, isi, dan foto" },
   { jenis: "produk", label: "Kartu Produk", ikon: "🛒", deskripsi: "Foto, nama, dan harga jualan" },
   { jenis: "banner", label: "Banner Promo", ikon: "▥", deskripsi: "Gambar besar + ajakan" },
-  { jenis: "footer", label: "Penutup", ikon: "▬", deskripsi: "Teks kecil di paling bawah" },
-  { jenis: "footer-kolom", label: "Penutup Berkolom", ikon: "▦", deskripsi: "Info bawah dalam kolom" },
+  { jenis: "footer", label: "Footer", ikon: "▬", deskripsi: "Teks kecil di paling bawah" },
+  { jenis: "footer-kolom", label: "Footer Kolom", ikon: "▦", deskripsi: "Info bawah dalam kolom" },
 ];
 
 function labelBlok(blok: Blok): string {
@@ -1822,7 +1822,7 @@ export default function App() {
                 <p className="rounded-lg border border-dashed border-slate-300 p-3 text-sm text-slate-500">
                   Halaman masih kosong. Seret blok pertama Anda ke sini,
                   atau klik salah satu blok di atas — misalnya{" "}
-                  <strong>Pembuka Besar</strong> untuk sambutan.
+                  <strong>Hero</strong> untuk sambutan.
                 </p>
               )}
             </AreaSusunan>
