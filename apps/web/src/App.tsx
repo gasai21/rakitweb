@@ -752,18 +752,23 @@ interface Proyek {
   blok: Blok[];
 }
 
-const DAFTAR_BLOK: { jenis: Blok["jenis"]; label: string; ikon: string }[] = [
-  { jenis: "navbar", label: "Navbar", ikon: "☰" },
-  { jenis: "hero", label: "Hero", ikon: "▭" },
-  { jenis: "teks", label: "Teks", ikon: "¶" },
-  { jenis: "gambar", label: "Gambar", ikon: "▣" },
-  { jenis: "tombol", label: "Tombol", ikon: "⬭" },
-  { jenis: "baris", label: "Baris / Kolom", ikon: "▦" },
-  { jenis: "proyek", label: "Kartu", ikon: "▤" },
-  { jenis: "produk", label: "Kartu Produk", ikon: "🛒" },
-  { jenis: "banner", label: "Banner Promo", ikon: "▥" },
-  { jenis: "footer", label: "Footer", ikon: "▬" },
-  { jenis: "footer-kolom", label: "Footer Kolom", ikon: "▦" },
+const DAFTAR_BLOK: {
+  jenis: Blok["jenis"];
+  label: string;
+  ikon: string;
+  deskripsi: string;
+}[] = [
+  { jenis: "navbar", label: "Menu Atas", ikon: "☰", deskripsi: "Logo dan menu di paling atas" },
+  { jenis: "hero", label: "Pembuka Besar", ikon: "▭", deskripsi: "Judul besar sambutan + foto" },
+  { jenis: "teks", label: "Teks", ikon: "¶", deskripsi: "Paragraf atau judul bagian" },
+  { jenis: "gambar", label: "Gambar", ikon: "▣", deskripsi: "Foto dari unggahan atau tautan" },
+  { jenis: "tombol", label: "Tombol", ikon: "⬭", deskripsi: "Tombol yang bisa diklik" },
+  { jenis: "baris", label: "Kolom Berdampingan", ikon: "▦", deskripsi: "1–6 kolom kanan-kiri" },
+  { jenis: "proyek", label: "Kartu Info", ikon: "▤", deskripsi: "Kartu judul, isi, dan foto" },
+  { jenis: "produk", label: "Kartu Produk", ikon: "🛒", deskripsi: "Foto, nama, dan harga jualan" },
+  { jenis: "banner", label: "Banner Promo", ikon: "▥", deskripsi: "Gambar besar + ajakan" },
+  { jenis: "footer", label: "Penutup", ikon: "▬", deskripsi: "Teks kecil di paling bawah" },
+  { jenis: "footer-kolom", label: "Penutup Berkolom", ikon: "▦", deskripsi: "Info bawah dalam kolom" },
 ];
 
 function labelBlok(blok: Blok): string {
@@ -1018,6 +1023,7 @@ export default function App() {
     proyekSemua.find((p) => p.id === idProyekAktif) ?? null;
   const [idTerpilih, setIdTerpilih] = useState<number | null>(null);
   const [sedangDrag, setSedangDrag] = useState<string | null>(null);
+  const [cariBlok, setCariBlok] = useState("");
   const [ukuran, setUkuran] = useState<UkuranPratinjau>("desktop");
   const [modePratinjau, setModePratinjau] = useState(false);
   const [mesinSiap, setMesinSiap] = useState(false);
@@ -1255,6 +1261,18 @@ export default function App() {
     if (!yakin) return;
     setDaftarBlok((lama) => lama.filter((b) => b.id !== id));
     if (idTerpilih === id) setIdTerpilih(null);
+  }
+
+  function duplikatBlok(id: number) {
+    const i = daftarBlok.findIndex((b) => b.id === id);
+    if (i < 0) return;
+    const salinan = bungkus(structuredClone(daftarBlok[i].blok));
+    setDaftarBlok((lama) => {
+      const hasil = [...lama];
+      hasil.splice(i + 1, 0, salinan);
+      return hasil;
+    });
+    setIdTerpilih(salinan.id);
   }
 
   function geserBlok(id: number, arah: -1 | 1) {
@@ -1733,17 +1751,41 @@ export default function App() {
             <h2 className="mb-2 text-xs font-bold tracking-wide text-slate-500 uppercase">
               Tambah Blok
             </h2>
+            <input
+              value={cariBlok}
+              onChange={(e) => setCariBlok(e.target.value)}
+              placeholder="Cari blok… mis. foto, harga, menu"
+              aria-label="Cari blok"
+              className="mb-2 w-full rounded-lg border border-slate-200 px-3 py-1.5 text-sm outline-none focus:border-[#6366F1] focus:ring-2 focus:ring-indigo-100"
+            />
             <div className="grid grid-cols-2 gap-2">
-              {DAFTAR_BLOK.map(({ jenis, label, ikon }) => (
+              {DAFTAR_BLOK.filter(
+                (b) =>
+                  `${b.label} ${b.deskripsi}`
+                    .toLowerCase()
+                    .includes(cariBlok.trim().toLowerCase()),
+              ).map(({ jenis, label, ikon, deskripsi }) => (
                 <BlokPalet
                   key={jenis}
                   jenis={jenis}
                   label={label}
                   ikon={ikon}
+                  deskripsi={deskripsi}
                   onKlik={() => tambahBlok(jenis)}
                 />
               ))}
             </div>
+            {DAFTAR_BLOK.every(
+              (b) =>
+                !`${b.label} ${b.deskripsi}`
+                  .toLowerCase()
+                  .includes(cariBlok.trim().toLowerCase()),
+            ) && (
+              <p className="mt-2 text-sm text-slate-400">
+                Tidak ada blok yang cocok. Coba kata lain, mis. "foto"
+                atau "tombol".
+              </p>
+            )}
             <p className="mt-2 text-[11px] leading-snug text-slate-400">
               Drag blok ke susunan/kanvas untuk menaruh di posisi yang
               dituju, atau klik untuk menambah di akhir.
@@ -1770,15 +1812,17 @@ export default function App() {
                       terakhir={i === daftarBlok.length - 1}
                       onPilih={() => setIdTerpilih(b.id)}
                       onGeser={(arah) => geserBlok(b.id, arah)}
+                      onDuplikat={() => duplikatBlok(b.id)}
                       onHapus={() => hapusBlok(b.id)}
                     />
                   ))}
                 </ul>
               </SortableContext>
               {daftarBlok.length === 0 && (
-                <p className="rounded-lg border border-dashed border-slate-300 p-3 text-sm text-slate-400">
-                  Halaman kosong — drag blok ke sini, atau klik blok di
-                  atas ya.
+                <p className="rounded-lg border border-dashed border-slate-300 p-3 text-sm text-slate-500">
+                  Halaman masih kosong. Seret blok pertama Anda ke sini,
+                  atau klik salah satu blok di atas — misalnya{" "}
+                  <strong>Pembuka Besar</strong> untuk sambutan.
                 </p>
               )}
             </AreaSusunan>
@@ -1811,7 +1855,18 @@ export default function App() {
           ) : (
             <div
               ref={refPratinjau}
-              className="mx-auto rounded-2xl bg-white px-6 py-2 shadow-sm ring-1 ring-slate-200 transition-[max-width] duration-300 [container-type:inline-size]"
+              title="Klik bagian halaman untuk memilih bloknya"
+              onClick={(e) => {
+                const penanda = (e.target as HTMLElement).closest(
+                  "[data-rw-indeks]",
+                );
+                const indeks = penanda
+                  ? Number(penanda.getAttribute("data-rw-indeks"))
+                  : NaN;
+                const tujuan = daftarBlok[indeks];
+                if (tujuan) setIdTerpilih(tujuan.id);
+              }}
+              className="mx-auto cursor-pointer rounded-2xl bg-white px-6 py-2 shadow-sm ring-1 ring-slate-200 transition-[max-width] duration-300 [container-type:inline-size]"
               style={{ maxWidth: LEBAR_PRATINJAU[ukuran] }}
               // HTML keluaran mesin render kita sendiri; teks pengguna
               // sudah di-escape di sisi Rust (lihat crates/engine).
@@ -2185,11 +2240,13 @@ function BlokPalet({
   jenis,
   label,
   ikon,
+  deskripsi,
   onKlik,
 }: {
   jenis: Blok["jenis"];
   label: string;
   ikon: string;
+  deskripsi: string;
   onKlik: () => void;
 }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
@@ -2207,7 +2264,10 @@ function BlokPalet({
       }`}
     >
       <span className="text-lg leading-none">{ikon}</span>
-      {label}
+      <span className="leading-tight">{label}</span>
+      <span className="text-[10px] leading-tight font-normal text-slate-400">
+        {deskripsi}
+      </span>
     </button>
   );
 }
@@ -2241,6 +2301,7 @@ function ItemSusunan({
   terakhir,
   onPilih,
   onGeser,
+  onDuplikat,
   onHapus,
 }: {
   item: BlokEditor;
@@ -2249,6 +2310,7 @@ function ItemSusunan({
   terakhir: boolean;
   onPilih: () => void;
   onGeser: (arah: -1 | 1) => void;
+  onDuplikat: () => void;
   onHapus: () => void;
 }) {
   const {
@@ -2307,6 +2369,13 @@ function ItemSusunan({
         className="rounded px-1 text-slate-400 hover:text-[#6366F1] disabled:opacity-30"
       >
         ↓
+      </button>
+      <button
+        onClick={onDuplikat}
+        title="Duplikat blok ini"
+        className="rounded px-1 text-slate-400 hover:text-[#6366F1]"
+      >
+        ⧉
       </button>
       <button
         onClick={onHapus}

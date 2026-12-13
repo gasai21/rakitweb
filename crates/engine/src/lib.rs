@@ -418,8 +418,15 @@ fn render_dokumen(json: &str) -> Result<String, String> {
         font = tema.font,
     ));
     html.push_str(&format!("<!-- {} -->\n", escape(&dokumen.judul)));
-    for blok in &dokumen.blok {
+    for (indeks, blok) in dokumen.blok.iter().enumerate() {
+        // Penanda indeks agar editor dapat memilih blok dengan
+        // mengklik pratinjau; display:contents tidak mengubah tata
+        // letak, dan penanda yang sama ikut pada file ekspor.
+        html.push_str(&format!(
+            "<div data-rw-indeks=\"{indeks}\" style=\"display:contents\">"
+        ));
         render_blok(blok, &tema, &mut html);
+        html.push_str("</div>");
     }
     html.push_str("</section>");
     Ok(html)

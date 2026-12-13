@@ -628,3 +628,29 @@ Verifikasi: `npm run build` berhasil (TypeScript strict bersih);
 `dist/` disajikan statis dengan index dan aset .wasm berstatus 200.
 Rasa drag pada perangkat sentuh sungguhan diverifikasi pada tahap
 rilis berikutnya.
+
+## Kemudahan pakai untuk pengguna awam
+
+**13 Desember 2026.** Status: Selesai.
+
+- **Label sehari-hari:** palet blok memakai nama yang mudah dipahami
+  (Menu Atas, Pembuka Besar, Kolom Berdampingan, Kartu Info, Penutup
+  Berkolom) lengkap dengan ikon dan deskripsi singkat kegunaannya.
+- **Pencarian blok:** isian "Cari blok" menyaring palet berdasarkan
+  nama dan deskripsi, dengan pesan penuntun bila tidak ada hasil.
+- **Petunjuk halaman kosong:** susunan kosong mengarahkan pengguna
+  menyeret atau mengklik blok pertama, dengan contoh yang disarankan.
+- **Klik pratinjau untuk memilih:** mengklik bagian halaman pada
+  kanvas memilih blok tersebut untuk diatur; mesin memberi penanda
+  indeks per blok tingkat atas tanpa mengubah tata letak.
+- **Duplikat blok:** tombol duplikat pada susunan halaman menyalin
+  blok tepat di bawahnya dan memilih salinannya.
+
+Dalam antrean berikutnya: sorotan visual blok terpilih langsung pada
+pratinjau, penyuntingan teks langsung pada pratinjau, dan panduan
+awal interaktif untuk pengguna pertama.
+
+Verifikasi: `cargo test` 16/16 lulus; `npm run build` berhasil
+(TypeScript strict bersih); `dist/` disajikan statis dengan index
+dan aset .wasm berstatus 200. Verifikasi visual pada browser
+terjadwal pada tahap rilis berikutnya.
