@@ -1,0 +1,19 @@
+# Development RakitWeb — satu perintah:
+#   docker compose up
+# lalu buka http://localhost:5173
+#
+# Mesin Wasm dibangun di dalam container (tahap "engine" di
+# Dockerfile), jadi kamu tidak perlu memasang Rust/wasm-pack/Node.
+# Folder src di-mount supaya perubahan kode editor langsung terlihat
+# (hot reload). Kalau mengubah crates/engine, jalankan ulang:
+#   docker compose up --build
+services:
+  web:
+    build:
+      context: .
+      target: dev
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./apps/web/src:/app/apps/web/src
+      - ./apps/web/index.html:/app/apps/web/index.html

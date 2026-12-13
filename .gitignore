@@ -1,0 +1,21 @@
+# Node
+node_modules/
+dist/
+.npm
+
+# Rust
+target/
+Cargo.lock.orig
+
+# wasm-pack output (dibangkitkan saat build)
+apps/web/src/wasm/
+pkg/
+
+# Editor & OS
+.vscode/
+.idea/
+.DS_Store
+
+# Lingkungan lokal
+.env
+.env.local
