@@ -33,7 +33,11 @@ import type {
 } from "@rakitweb/shared";
 
 /**
- * RakitWeb — Tahap 5: blok halaman kompleks (navbar, gambar, kartu
+ * RakitWeb — Tahap 6: peningkatan kualitas seluruh template galeri
+ * setara Toko Organik (susunan halaman profesional yang kompleks),
+ * termasuk gambar pada kartu proyek/artikel.
+ *
+ * Tahap 5: blok halaman kompleks (navbar, gambar, kartu
  * produk, banner promo, footer multi-kolom, hero dua sisi), tema
  * Organik Hijau, template Toko Organik, dan mode Pratinjau penuh.
  *
@@ -339,122 +343,293 @@ interface Template {
   blok: Blok[];
 }
 
+/** URL foto Unsplash terverifikasi untuk aset template. */
+function foto(id: string, lebar = 800): string {
+  return `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${lebar}&q=80`;
+}
+
 const DAFTAR_TEMPLATE: Template[] = [
   {
     id: "portofolio-developer",
     nama: "Portofolio Developer",
-    deskripsi: "Hero, ringkasan, tiga kartu proyek, dan tombol kontak.",
+    deskripsi:
+      "Navbar, hero dua sisi, keahlian, grid proyek bergambar, banner kontak, footer 3 kolom.",
     unggulan: true,
     temaId: "indigo",
     blok: [
       {
-        jenis: "hero",
-        nama: "Nama Kamu",
-        peran: "Full-Stack Developer",
-        tombol: "Lihat Proyek",
-        background: { jenis: "gradasi", dari: "#6366F1", ke: "#0284C7" },
-        parallax: { aktif: true, kecepatan: "pelan" },
+        jenis: "navbar",
+        logo: "Nama Kamu",
+        menu: ["Beranda", "Keahlian", "Proyek", "Kontak"],
       },
       {
+        jenis: "hero",
+        label: "Full-Stack Developer",
+        nama: "Membangun produk web yang cepat dan andal",
+        peran:
+          "Saya membantu perusahaan dan pelaku usaha mewujudkan aplikasi web dan mobile yang rapi, terukur, dan mudah dikembangkan.",
+        tombol: "Lihat Proyek",
+        gambar: foto("photo-1498050108023-c5249f4df085", 1200),
+        background: { jenis: "warna", warna: "#EEF2FF" },
+      },
+      { jenis: "teks", isi: "Keahlian Utama", gaya: "judul" },
+      {
         jenis: "teks",
-        isi: "Halo! Saya developer yang suka membangun produk web yang cepat dan rapi. Berikut beberapa proyek pilihan saya.",
+        isi: "Pengalaman lintas lapisan aplikasi, dari antarmuka pengguna hingga infrastruktur server.",
       },
       {
         jenis: "baris",
         kolom: [
-          { lebar: 1, blok: [{ jenis: "proyek", judul: "Proyek Satu", deskripsi: "Deskripsi singkat proyek pertama." }] },
-          { lebar: 1, blok: [{ jenis: "proyek", judul: "Proyek Dua", deskripsi: "Deskripsi singkat proyek kedua." }] },
-          { lebar: 1, blok: [{ jenis: "proyek", judul: "Proyek Tiga", deskripsi: "Deskripsi singkat proyek ketiga." }] },
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "Pengembangan Web", deskripsi: "React, TypeScript, dan Tailwind CSS untuk antarmuka yang cepat dan responsif." }] },
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "Aplikasi Mobile", deskripsi: "React Native dan Kotlin untuk aplikasi Android dan iOS dari satu basis kode." }] },
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "API & Basis Data", deskripsi: "Node.js, PostgreSQL, dan perancangan API yang aman serta terdokumentasi." }] },
         ],
       },
-      { jenis: "tombol", teks: "Hubungi Saya", tautan: "mailto:halo@contoh.id" },
-      { jenis: "footer", teks: "© 2026 Nama Kamu — dibuat dengan RakitWeb" },
+      { jenis: "teks", isi: "Proyek Pilihan", gaya: "judul" },
+      {
+        jenis: "baris",
+        kolom: [
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "Dashboard Analitik Penjualan", deskripsi: "Visualisasi data penjualan real-time untuk tim operasional ritel.", gambar: foto("photo-1551288049-bebda4e38f71"), tautan: "#" }] },
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "Aplikasi Pemesanan Mobile", deskripsi: "Pemesanan dan pembayaran dalam satu aplikasi untuk pelanggan setia.", gambar: foto("photo-1551650975-87deedd944c3"), tautan: "#" }] },
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "Website Profil Perusahaan", deskripsi: "Halaman perusahaan yang cepat dimuat dan mudah diperbarui tim pemasaran.", gambar: foto("photo-1522542550221-31fd19575a2d"), tautan: "#" }] },
+        ],
+      },
+      {
+        jenis: "banner",
+        gambar: foto("photo-1517180102446-f3ece451e9d8", 1200),
+        judul: "Punya proyek yang ingin dibangun?",
+        teks: "Ceritakan kebutuhan Anda, saya bantu wujudkan menjadi produk yang siap digunakan.",
+        tombol: "Hubungi Saya",
+        tautan: "mailto:halo@contoh.id",
+      },
+      {
+        jenis: "footer-kolom",
+        kolom: [
+          { judul: "Tentang", isi: ["Full-stack developer berbasis di Indonesia, berfokus pada produk web dan mobile."] },
+          { judul: "Navigasi", isi: ["Beranda", "Keahlian", "Proyek", "Kontak"] },
+          { judul: "Kontak", isi: ["halo@contoh.id", "GitHub", "LinkedIn"] },
+        ],
+        teksBawah: "© 2026 Nama Kamu — dibuat dengan RakitWeb",
+        background: { jenis: "warna", warna: "#1E1B4B" },
+      },
     ],
   },
   {
     id: "landing-page-produk",
     nama: "Landing Page Produk",
-    deskripsi: "Hero penawaran, tiga keunggulan, dan ajakan bertindak.",
+    deskripsi:
+      "Navbar, hero produk dua sisi, fitur, pilihan paket, banner promo, footer 3 kolom.",
     temaId: "hijau",
     blok: [
       {
-        jenis: "hero",
-        nama: "Produk Hebat Kamu",
-        peran: "Solusi praktis untuk kebutuhan harian",
-        tombol: "Coba Sekarang",
-        background: { jenis: "gradasi", dari: "#059669", ke: "#0D9488" },
-        parallax: { aktif: true, kecepatan: "sedang" },
+        jenis: "navbar",
+        logo: "KelolaKu",
+        menu: ["Fitur", "Harga", "Testimoni", "Bantuan"],
       },
       {
-        jenis: "teks",
-        isi: "Kenapa ribuan pelanggan memilih kami? Karena sederhana, cepat, dan harganya masuk akal.",
+        jenis: "hero",
+        label: "Aplikasi Pengelolaan Usaha",
+        nama: "Kelola usaha lebih rapi, dari satu aplikasi",
+        peran:
+          "Pencatatan penjualan, stok, dan laporan keuangan dalam satu tempat — tanpa spreadsheet yang berantakan.",
+        tombol: "Mulai Gratis 14 Hari",
+        gambar: foto("photo-1512941937669-90a1b58e7e9c", 1200),
+        background: { jenis: "warna", warna: "#ECFDF5" },
       },
+      { jenis: "teks", isi: "Fitur Utama", gaya: "judul" },
       {
         jenis: "baris",
         kolom: [
-          { lebar: 1, blok: [{ jenis: "proyek", judul: "Cepat", deskripsi: "Siap dipakai dalam hitungan menit." }] },
-          { lebar: 1, blok: [{ jenis: "proyek", judul: "Hemat", deskripsi: "Tanpa biaya tersembunyi." }] },
-          { lebar: 1, blok: [{ jenis: "proyek", judul: "Aman", deskripsi: "Data kamu tetap milik kamu." }] },
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "Pencatatan Otomatis", deskripsi: "Setiap transaksi tercatat rapi dan dapat ditelusuri kapan saja." }] },
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "Laporan Real-Time", deskripsi: "Pantau penjualan dan stok hari ini, langsung dari ponsel Anda." }] },
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "Multi Pengguna", deskripsi: "Beri akses berbeda untuk kasir, gudang, dan pemilik usaha." }] },
         ],
       },
-      { jenis: "tombol", teks: "Mulai Gratis", tautan: "#" },
-      { jenis: "footer", teks: "© 2026 Produk Hebat Kamu" },
+      {
+        jenis: "gambar",
+        sumber: foto("photo-1460925895917-afdab827c52f", 1200),
+        keterangan: "Dashboard laporan KelolaKu",
+      },
+      { jenis: "teks", isi: "Pilihan Paket", gaya: "judul" },
+      {
+        jenis: "baris",
+        kolom: [
+          { lebar: 1, blok: [{ jenis: "produk", gambar: foto("photo-1486312338219-ce68d2c6f44d"), nama: "Paket Dasar", harga: "Rp49.000 / bulan" }] },
+          { lebar: 1, blok: [{ jenis: "produk", gambar: foto("photo-1552664730-d307ca884978"), nama: "Paket Bisnis", harga: "Rp99.000 / bulan" }] },
+          { lebar: 1, blok: [{ jenis: "produk", gambar: foto("photo-1522071820081-009f0129c71c"), nama: "Paket Enterprise", harga: "Hubungi kami" }] },
+        ],
+      },
+      {
+        jenis: "banner",
+        gambar: foto("photo-1600880292203-757bb62b4baf", 1200),
+        judul: "Diskon 30% untuk tahun pertama",
+        teks: "Berlaku untuk pendaftar baru bulan ini, tanpa kartu kredit.",
+        tombol: "Klaim Promo",
+        tautan: "#",
+      },
+      {
+        jenis: "footer-kolom",
+        kolom: [
+          { judul: "Tentang KelolaKu", isi: ["Aplikasi pengelolaan usaha untuk UMKM dan perusahaan berkembang di Indonesia."] },
+          { judul: "Produk", isi: ["Fitur", "Harga", "Integrasi", "Pembaruan"] },
+          { judul: "Bantuan", isi: ["Pusat Bantuan", "Hubungi Kami", "Kebijakan Privasi"] },
+        ],
+        teksBawah: "© 2026 KelolaKu — dibuat dengan RakitWeb",
+        background: { jenis: "warna", warna: "#064E3B" },
+      },
     ],
   },
   {
     id: "profil-bisnis",
     nama: "Profil Bisnis",
-    deskripsi: "Tentang usaha, layanan, dan kontak dalam satu halaman.",
+    deskripsi:
+      "Navbar, hero dua sisi, tentang kami, grid layanan, banner konsultasi, footer 3 kolom.",
     temaId: "krem",
     blok: [
       {
-        jenis: "hero",
-        nama: "Nama Usaha Kamu",
-        peran: "Melayani dengan sepenuh hati sejak 2020",
-        tombol: "Lihat Layanan",
-        background: { jenis: "warna", warna: "#B45309" },
+        jenis: "navbar",
+        logo: "Arunika Konsultan",
+        menu: ["Beranda", "Tentang", "Layanan", "Kontak"],
       },
       {
-        jenis: "teks",
-        isi: "Kami usaha lokal yang percaya kualitas dan keterbukaan. Ceritakan sedikit tentang usaha kamu di sini.",
+        jenis: "hero",
+        label: "Konsultan Bisnis & Operasional",
+        nama: "Mitra pertumbuhan untuk usaha Anda",
+        peran:
+          "Kami mendampingi perusahaan menyusun strategi, merapikan operasional, dan mengambil keputusan berbasis data.",
+        tombol: "Jadwalkan Konsultasi",
+        gambar: foto("photo-1497366216548-37526070297c", 1200),
+        background: { jenis: "warna", warna: "#FFFBEB" },
       },
+      { jenis: "teks", isi: "Tentang Kami", gaya: "judul" },
       {
         jenis: "baris",
         kolom: [
-          { lebar: 50, blok: [{ jenis: "teks", isi: "Layanan kami: konsultasi, pengerjaan, dan pendampingan sampai beres." }] },
-          { lebar: 50, blok: [{ jenis: "teks", isi: "Hubungi kami: halo@usaha.id — Senin sampai Sabtu, 09.00–17.00." }] },
+          {
+            lebar: 55,
+            blok: [
+              {
+                jenis: "teks",
+                isi: "Sejak 2018, Arunika Konsultan telah mendampingi lebih dari 120 perusahaan di berbagai sektor. Pendekatan kami sederhana: memahami kondisi nyata di lapangan, menyusun rencana yang terukur, lalu mendampingi pelaksanaannya sampai hasil terlihat.",
+              },
+            ],
+          },
+          {
+            lebar: 45,
+            blok: [
+              {
+                jenis: "gambar",
+                sumber: foto("photo-1521737604893-d14cc237f11d"),
+                keterangan: "Tim Arunika Konsultan berdiskusi dengan klien",
+              },
+            ],
+          },
         ],
       },
-      { jenis: "tombol", teks: "Chat Kami", tautan: "#" },
-      { jenis: "footer", teks: "© 2026 Nama Usaha Kamu" },
+      { jenis: "teks", isi: "Layanan Kami", gaya: "judul" },
+      {
+        jenis: "baris",
+        kolom: [
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "Strategi Bisnis", deskripsi: "Perumusan arah usaha, analisis pasar, dan rencana pertumbuhan tahunan." }] },
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "Operasional & SDM", deskripsi: "Penyusunan prosedur kerja, struktur organisasi, dan pengembangan tim." }] },
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "Keuangan & Pajak", deskripsi: "Pembukuan yang tertib, perencanaan arus kas, dan kepatuhan perpajakan." }] },
+        ],
+      },
+      {
+        jenis: "banner",
+        gambar: foto("photo-1486406146926-c627a92ad1ab", 1200),
+        judul: "Konsultasi pertama tanpa biaya",
+        teks: "Sampaikan tantangan usaha Anda, kami bantu petakan langkah awalnya.",
+        tombol: "Hubungi Kami",
+        tautan: "#",
+      },
+      {
+        jenis: "footer-kolom",
+        kolom: [
+          { judul: "Tentang", isi: ["Arunika Konsultan — mitra pertumbuhan perusahaan Indonesia sejak 2018."] },
+          { judul: "Layanan", isi: ["Strategi Bisnis", "Operasional & SDM", "Keuangan & Pajak"] },
+          { judul: "Kontak", isi: ["Jl. Sudirman No. 88, Jakarta", "(021) 555-0188", "halo@arunika.id"] },
+        ],
+        teksBawah: "© 2026 Arunika Konsultan — dibuat dengan RakitWeb",
+        background: { jenis: "warna", warna: "#78350F" },
+      },
     ],
   },
   {
     id: "blog-pribadi",
     nama: "Blog Pribadi",
-    deskripsi: "Pembuka santai dan kartu tulisan terbaru, tema gelap.",
+    deskripsi:
+      "Navbar, hero dua sisi, daftar artikel bergambar, tentang penulis, banner langganan, footer 3 kolom.",
     temaId: "gelap",
     blok: [
       {
-        jenis: "hero",
-        nama: "Catatan Nama Kamu",
-        peran: "Tulisan soal teknologi dan kehidupan",
-        tombol: "Baca Terbaru",
-        background: { jenis: "gradasi", dari: "#1E293B", ke: "#312E81" },
-        parallax: { aktif: true, kecepatan: "pelan" },
+        jenis: "navbar",
+        logo: "Catatan Nama",
+        menu: ["Beranda", "Tulisan", "Tentang", "Kontak"],
+        background: { jenis: "warna", warna: "#1E293B" },
       },
       {
-        jenis: "teks",
-        isi: "Selamat datang di blog saya. Di sini saya menulis hal-hal yang saya pelajari, semoga bermanfaat juga buat kamu.",
+        jenis: "hero",
+        label: "Blog Pribadi",
+        nama: "Catatan perjalanan belajar dan berkarya",
+        peran:
+          "Tulisan tentang teknologi, produktivitas, dan hal-hal kecil yang saya pelajari setiap minggu.",
+        tombol: "Baca Tulisan Terbaru",
+        gambar: foto("photo-1499750310107-5fef28a66643", 1200),
+        background: { jenis: "gradasi", dari: "#1E293B", ke: "#312E81" },
       },
+      { jenis: "teks", isi: "Tulisan Terbaru", gaya: "judul" },
       {
         jenis: "baris",
         kolom: [
-          { lebar: 50, blok: [{ jenis: "proyek", judul: "Tulisan Pertama", deskripsi: "Ringkasan singkat tulisan pertama." }] },
-          { lebar: 50, blok: [{ jenis: "proyek", judul: "Tulisan Kedua", deskripsi: "Ringkasan singkat tulisan kedua." }] },
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "Belajar WebAssembly dari Nol", deskripsi: "Pengalaman pertama mengompilasi Rust ke WebAssembly dan menjalankannya di browser.", gambar: foto("photo-1555066931-4365d14bab8c") }] },
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "Menulis Setiap Hari, 30 Menit Saja", deskripsi: "Kebiasaan kecil yang mengubah cara saya berpikir dan bekerja.", gambar: foto("photo-1455390582262-044cdead277a") }] },
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "Akhir Pekan di Pegunungan", deskripsi: "Cerita perjalanan singkat, udara segar, dan pelajaran tentang melambat.", gambar: foto("photo-1506905925346-21bda4d32df4") }] },
         ],
       },
-      { jenis: "footer", teks: "© 2026 Nama Kamu — terima kasih sudah mampir" },
+      { jenis: "teks", isi: "Tentang Penulis", gaya: "judul" },
+      {
+        jenis: "baris",
+        kolom: [
+          {
+            lebar: 55,
+            blok: [
+              {
+                jenis: "teks",
+                isi: "Halo, saya Nama Kamu — developer yang gemar menulis. Blog ini adalah ruang saya mendokumentasikan proses belajar, membagikan catatan teknis, dan sesekali bercerita tentang perjalanan. Terima kasih sudah mampir dan membaca.",
+              },
+            ],
+          },
+          {
+            lebar: 45,
+            blok: [
+              {
+                jenis: "gambar",
+                sumber: foto("photo-1493863641943-9b68992a8d07"),
+                keterangan: "Penulis blog dengan kamera kesayangan",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        jenis: "banner",
+        gambar: foto("photo-1476514525535-07fb3b4ae5f1", 1200),
+        judul: "Berlangganan tulisan mingguan",
+        teks: "Satu email setiap Senin pagi. Tanpa spam, berhenti kapan saja.",
+        tombol: "Berlangganan",
+        tautan: "#",
+      },
+      {
+        jenis: "footer-kolom",
+        kolom: [
+          { judul: "Tentang Blog", isi: ["Catatan pribadi tentang teknologi, produktivitas, dan perjalanan."] },
+          { judul: "Kategori", isi: ["Teknologi", "Produktivitas", "Perjalanan"] },
+          { judul: "Ikuti Saya", isi: ["Instagram", "GitHub", "halo@contoh.id"] },
+        ],
+        teksBawah: "© 2026 Catatan Nama — dibuat dengan RakitWeb",
+        background: { jenis: "warna", warna: "#0F172A" },
+      },
     ],
   },
   {
@@ -2090,6 +2265,13 @@ function PanelPengaturan({
 
       {blok.jenis === "proyek" && (
         <>
+          <KolomIsian label="URL gambar kartu (opsional)">
+            <input
+              className={KELAS_ISIAN}
+              value={blok.gambar ?? ""}
+              onChange={(e) => onUbah({ ...blok, gambar: e.target.value })}
+            />
+          </KolomIsian>
           <KolomIsian label="Judul kartu">
             <input
               className={KELAS_ISIAN}

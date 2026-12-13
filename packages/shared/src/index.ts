@@ -97,6 +97,8 @@ export interface BlokProyek extends BlokDasar {
   judul: string;
   deskripsi?: string;
   tautan?: string;
+  /** URL gambar kartu (opsional); tampil di bagian atas kartu. */
+  gambar?: string;
 }
 
 export interface BlokSkill extends BlokDasar {

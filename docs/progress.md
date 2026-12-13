@@ -349,6 +349,61 @@ Tahap berikutnya: penyuntingan blok bersarang di kolom, migrasi
 penyimpanan ke IndexedDB, dan galeri gambar. Publish langsung dari
 aplikasi dan login/cloud di luar MVP.
 
+## Tahap 6 — Peningkatan kualitas template galeri
+
+**13 Desember 2026.** Status: Selesai. Seluruh template galeri
+ditingkatkan setara standar template Toko Organik, berupa susunan
+halaman profesional yang kompleks dengan blok terbaru:
+
+- **Portofolio Developer** (unggulan, tema Indigo Modern): navbar,
+  hero dua sisi, bagian keahlian, grid proyek bergambar, banner
+  ajakan kontak, dan footer tiga kolom.
+- **Landing Page Produk** (tema Hijau Segar): navbar, hero produk
+  dua sisi, bagian fitur, gambar dashboard, pilihan paket dalam
+  kartu bergambar, banner promo, dan footer tiga kolom.
+- **Profil Bisnis** (tema Hangat Krem): navbar, hero dua sisi,
+  bagian tentang kami dua sisi (teks dan foto), grid layanan,
+  banner konsultasi, dan footer tiga kolom berisi kontak usaha.
+- **Blog Pribadi** (tema Gelap Elegan): navbar gelap, hero dua
+  sisi, daftar artikel bergambar, bagian tentang penulis dua sisi,
+  banner langganan, dan footer tiga kolom.
+- **Gambar pada kartu proyek/artikel:** field `gambar` opsional
+  ditambahkan pada definisi blok di `packages/shared`, render mesin
+  Rust (gambar di bagian atas kartu; URL tidak aman diganti bidang
+  gradasi berlabel), dan panel pengaturan editor, dalam perubahan
+  yang sama sesuai ketentuan AGENTS.md.
+- Aset gambar seluruh template memakai URL publik Unsplash yang
+  disesuaikan dengan tema masing-masing template dan dapat diganti
+  pengguna dari panel pengaturan. Teks contoh menggunakan bahasa
+  Indonesia profesional. Tidak ada tema baru; setiap template
+  memakai tema yang telah tersedia.
+
+Verifikasi (13 Desember 2026, lingkungan pengembangan yang sama —
+Docker tidak tersedia pada lingkungan ini):
+
+- `cargo test`: **12/12 lulus** (11 pengujian sebelumnya dan kartu
+  proyek bergambar, termasuk URL gambar tidak aman yang ditolak).
+- `wasm-pack build --target web --release`: **berhasil**, modul
+  368 KB (gzip ±87 KB).
+- Seluruh 28 URL gambar pada `apps/web/src/App.tsx` (template,
+  blok bawaan, dan Toko Organik) diperiksa satu per satu dan
+  merespons **200**.
+- Mesin dijalankan di Node dengan susunan setara template
+  Portofolio Developer: navbar, foto hero, judul bagian, kartu
+  proyek bergambar, banner, dan footer tiga kolom tercantum pada
+  hasil render; file ekspor memuat hasil render yang identik
+  (5.402 byte). Seluruh pemeriksaan lulus.
+- `npm run build`: **berhasil** (TypeScript strict bersih; bundle
+  JS 325,05 KB, gzip 101,10 KB). `dist/` disajikan statis: index
+  **200**, aset .wasm **200** (367.821 byte).
+- Verifikasi lanjutan terjadwal pada tahap rilis: pengujian visual
+  galeri template dan editor di browser, serta `docker compose up`
+  / `docker build` pada lingkungan dengan Docker.
+
+Tahap berikutnya: penyuntingan blok bersarang di kolom, migrasi
+penyimpanan ke IndexedDB, dan galeri gambar. Publish langsung dari
+aplikasi dan login/cloud di luar MVP.
+
 ## Ringkasan status tahapan
 
 - **Tahap 1** — editor, blok dasar, baris/kolom, dan pratinjau. Status: Selesai.
@@ -364,6 +419,9 @@ aplikasi dan login/cloud di luar MVP.
   Organik Hijau, template Toko Organik, dan mode Pratinjau penuh.
   Status: Selesai. Demo terpublikasi di https://rakitweb.pages.dev
   dan ter-deploy otomatis pada setiap push ke `main`.
+- **Tahap 6** — peningkatan kualitas seluruh template galeri setara
+  Toko Organik dan gambar pada kartu proyek/artikel. Status:
+  Selesai.
 
 ## Dokumentasi — Standardisasi bahasa profesional
 

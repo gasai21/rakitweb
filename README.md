@@ -18,8 +18,9 @@ terunduh ke perangkat pengguna.
 
 ## Status
 
-**Status: Tahap 5 selesai.** Dashboard multi-proyek, galeri template
-(termasuk Toko Organik), editor drag-and-drop tiga panel, blok
+**Status: Tahap 6 selesai.** Dashboard multi-proyek, galeri template
+profesional (Portofolio Developer, Landing Page Produk, Profil
+Bisnis, Blog Pribadi, dan Toko Organik), editor drag-and-drop tiga panel, blok
 halaman kompleks, tema siap pakai (termasuk Organik Hijau), mode
 Pratinjau layar penuh, autosave di browser, ekspor HTML satu file,
 dan efek parallax telah berfungsi; pratinjau dan ekspor dirender

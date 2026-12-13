@@ -344,6 +344,7 @@ enum Blok {
         judul: String,
         deskripsi: Option<String>,
         tautan: Option<String>,
+        gambar: Option<String>,
         background: Option<Background>,
         parallax: Option<Parallax>,
     },
@@ -661,6 +662,7 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String) {
             judul,
             deskripsi,
             tautan,
+            gambar,
             background,
             parallax,
         } => {
@@ -670,10 +672,20 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String) {
             } else {
                 bg
             };
+            let ada_gambar = gambar.as_deref().is_some_and(|g| !g.is_empty());
             html.push_str(&format!(
-                "<article{} style=\"{bg}border:1px solid #e5e7eb;border-radius:16px;padding:20px;margin:16px 0;box-shadow:0 1px 3px rgba(0,0,0,.06);height:calc(100% - 32px);box-sizing:border-box\">",
-                atribut_parallax(parallax)
+                "<article{} style=\"{bg}border:1px solid #e5e7eb;border-radius:16px;{}margin:16px 0;box-shadow:0 1px 3px rgba(0,0,0,.06);height:calc(100% - 32px);box-sizing:border-box;overflow:hidden\">",
+                atribut_parallax(parallax),
+                if ada_gambar { "" } else { "padding:20px;" }
             ));
+            if ada_gambar {
+                html.push_str(&elemen_gambar(
+                    gambar.as_deref().unwrap_or_default(),
+                    judul,
+                    "width:100%;height:170px;object-fit:cover;display:block",
+                ));
+                html.push_str("<div style=\"padding:20px\">");
+            }
             html.push_str(&format!(
                 "<h3 style=\"margin:0 0 8px;font-size:20px;color:{warna}\">{}</h3>",
                 escape(judul)
@@ -693,6 +705,9 @@ fn render_blok(blok: &Blok, tema: &TemaTerap, html: &mut String) {
                         escape(tautan)
                     ));
                 }
+            }
+            if ada_gambar {
+                html.push_str("</div>");
             }
             html.push_str("</article>");
         }
@@ -1258,6 +1273,32 @@ mod tests {
         assert!(!html.contains("data:text/html"));
         // Pengganti gradasi berlabel tetap tampil.
         assert!(html.contains("Foto &lt;script&gt;"));
+    }
+
+    #[test]
+    fn kartu_proyek_bergambar() {
+        // Kartu proyek/artikel dengan gambar di bagian atas kartu;
+        // URL tidak aman diganti bidang gradasi berlabel.
+        let json = r##"{
+            "judul": "Portofolio",
+            "tema": { "warnaUtama": "#6366F1", "font": "Inter" },
+            "blok": [
+                { "jenis": "proyek", "judul": "Aplikasi Kasir",
+                  "deskripsi": "Kasir untuk UMKM.",
+                  "gambar": "https://images.unsplash.com/photo-1551288049-bebda4e38f71" },
+                { "jenis": "proyek", "judul": "Tanpa Gambar",
+                  "deskripsi": "Kartu teks biasa." },
+                { "jenis": "proyek", "judul": "Gambar Jahat",
+                  "gambar": "javascript:alert(1)" }
+            ]
+        }"##;
+        let html = render(json);
+        assert!(html.contains("photo-1551288049"));
+        assert!(html.contains("Aplikasi Kasir"));
+        assert!(html.contains("Tanpa Gambar"));
+        assert!(!html.contains("javascript:"));
+        assert!(html.contains("Gambar Jahat"));
+        assert!(ekspor(json).contains(&html));
     }
 
     #[test]
