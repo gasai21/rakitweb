@@ -50,6 +50,8 @@ export interface Parallax {
 
 /** Sifat bersama semua blok. */
 interface BlokDasar {
+  /** Label tambahan di daftar susunan editor (mis. "Salinan"); tidak dirender. */
+  labelEditor?: string;
   background?: Background;
   efek?: Efek;
   parallax?: Parallax;
@@ -84,6 +86,8 @@ export interface BlokGambar extends BlokDasar {
   jenis: "gambar";
   sumber: string;
   keterangan?: string;
+  /** Lebar tampil gambar; kosong = penuh selebar wadah. */
+  ukuran?: "penuh" | "sedang" | "kecil";
 }
 
 export interface BlokTombol extends BlokDasar {

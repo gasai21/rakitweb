@@ -1031,6 +1031,15 @@ export default function App() {
   const [galat, setGalat] = useState("");
   const [galatSimpan, setGalatSimpan] = useState("");
   const [pesanCadangan, setPesanCadangan] = useState("");
+  // Dialog konfirmasi di dalam aplikasi (pengganti window.confirm
+  // yang pada sebagian lingkungan tidak tampil sehingga tindakan
+  // hapus tampak tidak bereaksi).
+  const [konfirmasi, setKonfirmasi] = useState<{
+    judul: string;
+    pesan: string;
+    labelYa: string;
+    onYa: () => void;
+  } | null>(null);
   const [, setVersiRiwayat] = useState(0);
   // Riwayat undo/redo susunan+isi blok (snapshot Blok[], maks 50).
   const riwayat = useRef<{
@@ -1254,13 +1263,17 @@ export default function App() {
 
   function hapusBlok(id: number) {
     const target = daftarBlok.find((b) => b.id === id);
-    const yakin = window.confirm(
-      `Hapus blok "${target ? labelBlok(target.blok) : ""}" dari halaman? ` +
+    setKonfirmasi({
+      judul: "Hapus blok ini?",
+      pesan:
+        `Blok "${target ? labelBlok(target.blok) : ""}" akan dihapus dari halaman. ` +
         "Tindakan ini dapat dibatalkan dengan Undo (Ctrl+Z).",
-    );
-    if (!yakin) return;
-    setDaftarBlok((lama) => lama.filter((b) => b.id !== id));
-    if (idTerpilih === id) setIdTerpilih(null);
+      labelYa: "Ya, Hapus Blok",
+      onYa: () => {
+        setDaftarBlok((lama) => lama.filter((b) => b.id !== id));
+        if (idTerpilih === id) setIdTerpilih(null);
+      },
+    });
   }
 
   function duplikatBlok(id: number) {
@@ -1288,14 +1301,20 @@ export default function App() {
   }
 
   function aturUlangContoh() {
-    const yakin = window.confirm(
-      "Atur ulang halaman ke contoh awal? Susunan blok saat ini akan diganti. " +
+    setKonfirmasi({
+      judul: "Atur ulang ke contoh awal?",
+      pesan:
+        "Susunan blok saat ini akan diganti dengan contoh awal. " +
         "Tindakan ini dapat dibatalkan dengan Undo (Ctrl+Z).",
-    );
-    if (!yakin) return;
-    const segar = BLOK_AWAL.map((b) => bungkus(structuredClone(b.blok)));
-    setDaftarBlok(segar);
-    setIdTerpilih(segar[0]?.id ?? null);
+      labelYa: "Ya, Atur Ulang",
+      onYa: () => {
+        const segar = BLOK_AWAL.map((b) =>
+          bungkus(structuredClone(b.blok)),
+        );
+        setDaftarBlok(segar);
+        setIdTerpilih(segar[0]?.id ?? null);
+      },
+    });
   }
 
   // Simpan daftar proyek setiap ada perubahan (buat/hapus/tema/nama).
@@ -1353,12 +1372,15 @@ export default function App() {
   }
 
   function hapusProyek(proyek: Proyek) {
-    const yakin = window.confirm(
-      `Hapus proyek "${proyek.nama}"? Susunan bloknya ikut terhapus dari browser ini dan tidak bisa dikembalikan.`,
-    );
-    if (!yakin) return;
-    setProyekSemua((lama) => lama.filter((p) => p.id !== proyek.id));
-    if (idProyekAktif === proyek.id) setIdProyekAktif(null);
+    setKonfirmasi({
+      judul: "Hapus proyek ini?",
+      pesan: `Proyek "${proyek.nama}" dan susunan bloknya akan terhapus dari browser ini dan tidak bisa dikembalikan. Unduh cadangan JSON terlebih dahulu bila masih diperlukan.`,
+      labelYa: "Ya, Hapus Proyek",
+      onYa: () => {
+        setProyekSemua((lama) => lama.filter((p) => p.id !== proyek.id));
+        if (idProyekAktif === proyek.id) setIdProyekAktif(null);
+      },
+    });
   }
 
   /** Unduh cadangan satu proyek sebagai file JSON. */
@@ -1523,6 +1545,47 @@ export default function App() {
     return b ? labelBlok(b.blok) : null;
   })();
 
+  const modalKonfirmasi = konfirmasi ? (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={konfirmasi.judul}
+      onClick={() => setKonfirmasi(null)}
+    >
+      <div
+        className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 className="text-lg font-bold text-slate-800">
+          {konfirmasi.judul}
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600">
+          {konfirmasi.pesan}
+        </p>
+        <div className="mt-5 flex gap-2">
+          <button
+            onClick={() => setKonfirmasi(null)}
+            className="flex-1 rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+          >
+            Batal
+          </button>
+          <button
+            autoFocus
+            onClick={() => {
+              const aksi = konfirmasi.onYa;
+              setKonfirmasi(null);
+              aksi();
+            }}
+            className="flex-1 rounded-full bg-red-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-red-500"
+          >
+            {konfirmasi.labelYa}
+          </button>
+        </div>
+      </div>
+    </div>
+  ) : null;
+
   const bannerStatus = (
     <>
       {galatSimpan && (
@@ -1544,6 +1607,7 @@ export default function App() {
   if (tampilan !== "editor" || !proyekAktif) {
     return (
       <div className="min-h-screen bg-slate-100">
+        {modalKonfirmasi}
         {bannerStatus}
         <KepalaNavigasi
           tampilan={tampilan === "galeri" ? "galeri" : "dashboard"}
@@ -1662,6 +1726,7 @@ export default function App() {
       onDragCancel={() => setSedangDrag(null)}
     >
     <div className="flex h-dvh flex-col overflow-hidden bg-slate-100">
+      {modalKonfirmasi}
       {/* ── Toolbar atas ─────────────────────────────────────────── */}
       <header className="flex shrink-0 items-center gap-4 border-b border-slate-200 bg-white px-4 py-2.5">
         <div className="flex items-baseline gap-2">
@@ -1926,6 +1991,7 @@ export default function App() {
               blok={terpilih.blok}
               onUbah={(blok) => ubahBlok(terpilih.id, blok)}
               onHapus={() => hapusBlok(terpilih.id)}
+              onMintaKonfirmasi={setKonfirmasi}
             />
           ) : (
             <p className="text-sm text-slate-400">
@@ -2520,10 +2586,17 @@ function PanelPengaturan({
   blok,
   onUbah,
   onHapus,
+  onMintaKonfirmasi,
 }: {
   blok: Blok;
   onUbah: (blok: Blok) => void;
   onHapus: () => void;
+  onMintaKonfirmasi: (k: {
+    judul: string;
+    pesan: string;
+    labelYa: string;
+    onYa: () => void;
+  }) => void;
 }) {
   function aturBackground(background: Background | undefined) {
     onUbah({ ...blok, background });
@@ -2843,7 +2916,11 @@ function PanelPengaturan({
       )}
 
       {blok.jenis === "baris" && (
-        <PengaturanBaris blok={blok} onUbah={onUbah} />
+        <PengaturanBaris
+          blok={blok}
+          onUbah={onUbah}
+          onMintaKonfirmasi={onMintaKonfirmasi}
+        />
       )}
 
       {/* Background */}
@@ -2974,9 +3051,16 @@ const JENIS_ANAK: { jenis: Blok["jenis"]; label: string }[] = [
 function PengaturanBaris({
   blok,
   onUbah,
+  onMintaKonfirmasi,
 }: {
   blok: Extract<Blok, { jenis: "baris" }>;
   onUbah: (blok: Blok) => void;
+  onMintaKonfirmasi: (k: {
+    judul: string;
+    pesan: string;
+    labelYa: string;
+    onYa: () => void;
+  }) => void;
 }) {
   const duaKolom = blok.kolom.length === 2;
   const rasio =
@@ -3001,12 +3085,15 @@ function PengaturanBaris({
     if (jumlah === blok.kolom.length) return;
     if (jumlah < blok.kolom.length) {
       const terbuang = blok.kolom.slice(jumlah);
-      if (
-        terbuang.some((k) => k.blok.length > 0) &&
-        !window.confirm(
-          "Kolom yang dikurangi berisi blok. Blok di dalamnya ikut terhapus. Lanjutkan?",
-        )
-      ) {
+      if (terbuang.some((k) => k.blok.length > 0)) {
+        onMintaKonfirmasi({
+          judul: "Kurangi kolom?",
+          pesan:
+            "Kolom yang dikurangi berisi blok. Blok di dalamnya ikut terhapus dari halaman.",
+          labelYa: "Ya, Kurangi Kolom",
+          onYa: () =>
+            onUbah({ ...blok, kolom: blok.kolom.slice(0, jumlah) }),
+        });
         return;
       }
       onUbah({ ...blok, kolom: blok.kolom.slice(0, jumlah) });

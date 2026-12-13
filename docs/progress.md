@@ -666,3 +666,29 @@ terjadwal pada tahap rilis berikutnya.
 - Ikon, deskripsi singkat, pencarian blok, petunjuk halaman kosong,
   duplikat blok, dan klik pratinjau untuk memilih blok tetap
   dipertahankan.
+
+## Perbaikan uji kegunaan: konfirmasi, kontras tema, navbar HP
+
+**13 Desember 2026.** Status: Selesai.
+
+- **Dialog konfirmasi dalam aplikasi:** hapus blok, atur ulang ke
+  contoh awal, hapus proyek, dan pengurangan kolom berisi blok kini
+  memakai modal konfirmasi milik aplikasi, menggantikan dialog
+  bawaan peramban yang pada sebagian lingkungan tidak tampil
+  sehingga tindakan hapus tampak tidak bereaksi. Penghapusan
+  bekerja dari daftar susunan maupun panel pengaturan.
+- **Kontras tema gelap:** permukaan navbar dan kartu mengikuti
+  terang/gelap tema; blok berlatar terang selalu memakai teks
+  gelap tetap. Tema Gelap Elegan di atas template berlatar terang
+  tidak lagi menghasilkan teks putih di atas putih, di pratinjau
+  maupun file ekspor.
+- **Navbar layar sempit:** menu menjadi tombol hamburger yang
+  berfungsi tanpa JavaScript (pratinjau dan ekspor), menggantikan
+  menu yang membungkus tidak beraturan pada ukuran HP.
+- Blok Gambar mendukung pengaturan ukuran (penuh/sedang/kecil) di
+  definisi bersama dan mesin render.
+
+Verifikasi: `cargo test` 18/18 lulus (termasuk kontras tema gelap,
+hamburger navbar, dan ukuran gambar); build WebAssembly dan
+`npm run build` berhasil; `dist/` disajikan statis dengan index
+dan aset .wasm berstatus 200.
