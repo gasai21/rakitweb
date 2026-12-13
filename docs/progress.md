@@ -147,17 +147,63 @@ di sini):
   sungguhan dan `docker compose up` / `docker build` (Docker
   tidak ada di VM ini).
 
-Berikutnya: **Tahap 3** — ekspor HTML satu file + template
-Portofolio Developer + poles (termasuk efek visual parallax).
-Yang juga masih antre: edit blok bersarang di kolom, dashboard
-multi-proyek, galeri template, tema siap pakai.
+Berikutnya: **Tahap 3** — ekspor HTML satu file + efek visual
+parallax. *(Selesai 13 Des 2026, lihat di bawah.)*
+
+## Tahap 3 — Ekspor HTML satu file + parallax visual
+
+**13 Desember 2026.** Tombol "Ekspor HTML" sekarang hidup, dan
+parallax benar-benar bergerak:
+
+- **Ekspor satu file:** tombol di toolbar mengunduh
+  `portofolio-xenoo.html` — satu file HTML mandiri dari fungsi
+  `ekspor()` baru di mesin Rust, yang membungkus hasil `render()`
+  yang sama persis dengan pratinjau (satu jalur render, AGENTS.md
+  #3). Isinya: `<html lang="id">`, judul dari nama proyek, meta
+  viewport, CSS tertanam (wadah maks 960px, kolom menumpuk di HP
+  lewat flex-wrap + media query), dan script parallax tertanam
+  hanya kalau ada blok parallax aktif.
+- **Tanpa CDN:** file ekspor tidak memuat apa pun dari internet.
+  Font memakai font tema kalau tersedia di perangkat pembuka;
+  kalau tidak, jatuh ke font sistem. (Plus Jakarta Sans tidak
+  ditanam sebagai file font supaya ekspor tetap ringan.)
+- **Parallax visual:** blok `data-parallax` kini background-nya
+  bergeser halus mengikuti scroll (`background-position` +
+  `requestAnimationFrame`, kecepatan pelan/sedang/cepat), di
+  pratinjau editor maupun di file ekspor — logika yang sama di
+  kedua tempat. Menghormati `prefers-reduced-motion`, dan di layar
+  sempit (<640px) geraknya dilembutkan separuh.
+
+Verifikasi (13 Des 2026, VM yang sama — Docker tetap tidak tersedia
+di sini):
+
+- `cargo test`: **8/8 lulus** (6 lama + ekspor dokumen utuh dengan
+  judul ter-escape/script parallax/tanpa CDN, ekspor tanpa
+  parallax tanpa script).
+- `wasm-pack build --target web --release`: **berhasil**, modul
+  280 KB (gzip ±71 KB).
+- Mesin dijalankan di Node: `ekspor()` dokumen contoh menghasilkan
+  file HTML utuh 2.987 byte — doctype, `lang="id"`, viewport,
+  judul, CSS tertanam, isi blok ter-escape, identik memuat hasil
+  `render()`, script parallax + `prefers-reduced-motion` ada,
+  tanpa CDN. Semua cek lulus.
+- `npm run build`: **berhasil** (TypeScript strict bersih; bundle
+  JS 296,29 KB, gzip 93,64 KB). `dist/` disajikan statis: index
+  **200**, aset .wasm **200** (280.155 byte).
+- Belum terverifikasi: unduhan file di browser sungguhan, rasa
+  gerak parallax secara visual, dan `docker compose up` /
+  `docker build` (Docker tidak ada di VM ini).
+
+Berikutnya: **Tahap 4** — dashboard multi-proyek (IndexedDB),
+galeri template (termasuk Portofolio Developer), tema siap pakai,
+edit blok bersarang di kolom, blok Gambar/Galeri.
 
 ## Tahap berikutnya (rencana)
 
 - **Tahap 1** — editor + blok dasar + baris/kolom + pratinjau. ✅
 - **Tahap 2** — drag-and-drop penuh + autosave localStorage. ✅
-- **Tahap 3** — ekspor HTML satu file, template Portofolio
-  Developer, poles termasuk parallax visual.
+- **Tahap 3** — ekspor HTML satu file + parallax visual. ✅
 - **Tahap 4** — dashboard multi-proyek (IndexedDB), galeri
-  template, tema siap pakai, edit blok bersarang di kolom.
+  template, tema siap pakai, edit blok bersarang di kolom,
+  blok Gambar/Galeri.
 - **Tahap 5** — publish demo ke Cloudflare Pages + dokumentasi.

@@ -6,9 +6,13 @@
 //! jadi yang dilihat pengguna persis yang dia unduh.
 //!
 //! Tahap 1: blok hero, teks, tombol, baris/kolom, kartu proyek, dan
-//! footer, lengkap dengan background warna/gradasi. Parallax baru
-//! disimpan sebagai atribut `data-parallax` — efek visualnya menyusul
-//! di tahap polish. Teks pengguna selalu di-escape.
+//! footer, lengkap dengan background warna/gradasi. Parallax keluar
+//! sebagai atribut `data-parallax`.
+//!
+//! Tahap 3: [`ekspor`] membungkus hasil [`render`] yang sama persis
+//! menjadi satu file HTML mandiri (CSS + script parallax tertanam,
+//! tanpa CDN), jadi yang diunduh pengguna = yang dia lihat di
+//! pratinjau. Teks pengguna selalu di-escape.
 
 use serde::Deserialize;
 use wasm_bindgen::prelude::*;
@@ -32,6 +36,137 @@ pub fn render(dokumen_json: &str) -> String {
             escape(&pesan)
         ),
     }
+}
+
+/// Ekspor dokumen JSON menjadi SATU file HTML mandiri.
+///
+/// Isi halamannya hasil [`render`] yang sama persis dengan pratinjau;
+/// fungsi ini hanya membungkusnya: `<head>` (judul dari nama proyek,
+/// meta viewport, bahasa id), CSS tertanam (responsif, kolom
+/// menumpuk di HP), dan — hanya kalau ada blok parallax aktif —
+/// script parallax kecil tertanam. Tidak ada ketergantungan CDN:
+/// font memakai font tema kalau tersedia di perangkat, kalau tidak
+/// jatuh ke font sistem.
+#[wasm_bindgen]
+pub fn ekspor(dokumen_json: &str) -> String {
+    let dokumen: Dokumen = match serde_json::from_str(dokumen_json) {
+        Ok(d) => d,
+        Err(pesan) => {
+            return format!(
+                "<!DOCTYPE html>\n<html lang=\"id\"><head><meta charset=\"utf-8\">\
+                 <title>Dokumen tidak valid</title></head><body>\
+                 <p>Dokumen tidak valid: {}</p></body></html>",
+                escape(&pesan.to_string())
+            )
+        }
+    };
+    let isi = render(dokumen_json);
+    let skrip = if ada_parallax_aktif(&dokumen.blok) {
+        format!("\n<script>{}</script>", SKRIP_PARALLAX)
+    } else {
+        String::new()
+    };
+    format!(
+        "<!DOCTYPE html>\n\
+         <html lang=\"id\">\n\
+         <head>\n\
+         <meta charset=\"utf-8\">\n\
+         <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
+         <title>{judul}</title>\n\
+         <meta name=\"generator\" content=\"RakitWeb\">\n\
+         <style>{css}</style>\n\
+         </head>\n\
+         <body>\n\
+         <main class=\"rakitweb-halaman\">\n{isi}\n</main>{skrip}\n\
+         </body>\n\
+         </html>\n",
+        judul = escape(&dokumen.judul),
+        css = CSS_EKSPOR,
+    )
+}
+
+/// CSS tertanam file ekspor. Gaya per blok sudah inline dari
+/// `render()`; CSS ini hanya fondasi halaman + responsivitas.
+const CSS_EKSPOR: &str = "\
+*{box-sizing:border-box}\
+body{margin:0;background:#f8fafc;color:#111827;\
+font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;\
+-webkit-font-smoothing:antialiased}\
+.rakitweb-halaman{max-width:960px;margin:0 auto;padding:8px 20px 40px}\
+img{max-width:100%;height:auto}\
+[data-parallax]{background-repeat:no-repeat}\
+@media (max-width:640px){\
+.rakitweb-halaman{padding:4px 12px 32px}\
+h1{font-size:28px!important}}\
+@media (prefers-reduced-motion:reduce){\
+*{animation:none!important;transition:none!important}}";
+
+/// Script parallax tertanam (pratinjau editor memakai logika yang
+/// sama di apps/web). Menggeser posisi background blok
+/// `data-parallax` mengikuti scroll via requestAnimationFrame —
+/// bloknya sendiri tidak bergerak, jadi tidak ada celah kosong.
+/// Menghormati prefers-reduced-motion; di layar sempit geraknya
+/// dilembutkan separuh supaya hemat baterai dan tidak pusing.
+const SKRIP_PARALLAX: &str = r#"
+(function () {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var faktor = { pelan: 0.06, sedang: 0.12, cepat: 0.2 };
+  var elemen = Array.prototype.slice.call(
+    document.querySelectorAll("[data-parallax]")
+  );
+  if (!elemen.length) return;
+  elemen.forEach(function (el) {
+    el.style.backgroundSize = "100% 140%";
+    el.style.backgroundPosition = "50% 50%";
+  });
+  var terjadwal = false;
+  function gambar() {
+    terjadwal = false;
+    var lembut = window.innerWidth < 640 ? 0.5 : 1;
+    var tengahLayar = window.innerHeight / 2;
+    elemen.forEach(function (el) {
+      var kotak = el.getBoundingClientRect();
+      if (kotak.bottom < 0 || kotak.top > window.innerHeight) return;
+      var jarak = (kotak.top + kotak.height / 2 - tengahLayar) /
+        window.innerHeight;
+      var f = (faktor[el.getAttribute("data-parallax")] || faktor.pelan) *
+        lembut;
+      var y = 50 + jarak * f * 100;
+      el.style.backgroundPosition = "50% " + y.toFixed(2) + "%";
+    });
+  }
+  function mintaGambar() {
+    if (!terjadwal) {
+      terjadwal = true;
+      requestAnimationFrame(gambar);
+    }
+  }
+  // capture=true: ikut menangkap scroll wadah pratinjau di editor.
+  document.addEventListener("scroll", mintaGambar, true);
+  window.addEventListener("resize", mintaGambar);
+  mintaGambar();
+})();
+"#;
+
+/// Ada blok parallax aktif di dokumen? (termasuk bersarang di kolom)
+fn ada_parallax_aktif(blok: &[Blok]) -> bool {
+    blok.iter().any(|b| {
+        let (parallax, kolom) = match b {
+            Blok::Hero { parallax, .. }
+            | Blok::Teks { parallax, .. }
+            | Blok::Tombol { parallax, .. }
+            | Blok::Proyek { parallax, .. }
+            | Blok::Footer { parallax, .. } => (parallax, None),
+            Blok::Baris {
+                parallax, kolom, ..
+            } => (parallax, Some(kolom)),
+            Blok::Lainnya => return false,
+        };
+        parallax.as_ref().is_some_and(|p| p.aktif)
+            || kolom.is_some_and(|ks| {
+                ks.iter().any(|k| ada_parallax_aktif(&k.blok))
+            })
+    })
 }
 
 #[derive(Deserialize)]
@@ -61,8 +196,8 @@ enum Background {
     },
 }
 
-/// Pengaturan parallax. Tahap 1 baru disimpan sebagai atribut data;
-/// efek geraknya dikerjakan di tahap polish (lihat docs/progress.md).
+/// Pengaturan parallax: keluar sebagai atribut `data-parallax`;
+/// efek geraknya dijalankan script kecil (lihat [`SKRIP_PARALLAX`]).
 #[derive(Deserialize, Clone)]
 struct Parallax {
     aktif: bool,
@@ -172,7 +307,7 @@ fn gaya_background(background: &Option<Background>) -> String {
     }
 }
 
-/// Atribut data parallax (efek visual menyusul di tahap polish).
+/// Atribut data parallax untuk script gerak parallax.
 fn atribut_parallax(parallax: &Option<Parallax>) -> String {
     match parallax {
         Some(p) if p.aktif => {
@@ -479,6 +614,54 @@ mod tests {
         let html = render(json);
         assert!(!html.contains("display:none"));
         assert!(html.contains("background:#6366F1"));
+    }
+
+    #[test]
+    fn ekspor_dokumen_html_utuh() {
+        let json = r##"{
+            "judul": "Portofolio <Xenoo>",
+            "tema": { "warnaUtama": "#6366F1", "font": "Plus Jakarta Sans" },
+            "blok": [
+                { "jenis": "hero", "nama": "Gagah Alfiandi Pulungan",
+                  "background": { "jenis": "gradasi",
+                                  "dari": "#6366F1", "ke": "#0284C7" },
+                  "parallax": { "aktif": true, "kecepatan": "sedang" } },
+                { "jenis": "teks", "isi": "Halo dunia" }
+            ]
+        }"##;
+        let html = ekspor(json);
+        // Dokumen utuh, bahasa id, viewport, judul ter-escape.
+        assert!(html.starts_with("<!DOCTYPE html>"));
+        assert!(html.contains("<html lang=\"id\">"));
+        assert!(html.contains("name=\"viewport\""));
+        assert!(html.contains("<title>Portofolio &lt;Xenoo&gt;</title>"));
+        // CSS tertanam + isi blok dari render() yang sama.
+        assert!(html.contains("<style>"));
+        assert!(html.contains("Gagah Alfiandi Pulungan"));
+        assert!(html.contains("Halo dunia"));
+        assert!(html.contains(&render(json)));
+        // Ada parallax aktif -> script parallax ikut, hormat reduced-motion.
+        assert!(html.contains("data-parallax=\"sedang\""));
+        assert!(html.contains("<script>"));
+        assert!(html.contains("prefers-reduced-motion"));
+        assert!(html.contains("requestAnimationFrame"));
+        // Mandiri: tidak ada CDN.
+        assert!(!html.contains("fonts.googleapis"));
+        assert!(!html.contains("cdn"));
+    }
+
+    #[test]
+    fn ekspor_tanpa_parallax_tanpa_skrip() {
+        let json = r##"{
+            "judul": "Sederhana",
+            "tema": { "warnaUtama": "#6366F1", "font": "Inter" },
+            "blok": [{ "jenis": "teks", "isi": "Halo" }]
+        }"##;
+        let html = ekspor(json);
+        assert!(html.contains("<title>Sederhana</title>"));
+        assert!(!html.contains("<script>"));
+        // JSON rusak tetap dokumen HTML, tidak panik.
+        assert!(ekspor("{rusak").contains("Dokumen tidak valid"));
     }
 
     #[test]

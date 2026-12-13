@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -19,7 +19,11 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import init, { render, versi_engine } from "./wasm/rakitweb_engine.js";
+import init, {
+  ekspor,
+  render,
+  versi_engine,
+} from "./wasm/rakitweb_engine.js";
 import type {
   Background,
   Blok,
@@ -28,22 +32,24 @@ import type {
 } from "@rakitweb/shared";
 
 /**
- * Editor RakitWeb — Tahap 2.
+ * Editor RakitWeb — Tahap 3.
  *
  * Tiga panel sesuai desain: blok di kiri, kanvas pratinjau di tengah,
  * pengaturan di kanan. Pratinjau SELALU hasil mesin Rust/Wasm
  * (render() dari crates/engine) — tidak ada render versi React,
- * supaya yang dilihat = yang nanti diekspor (lihat AGENTS.md).
+ * supaya yang dilihat = yang diekspor (lihat AGENTS.md).
  *
- * Tahap 2: drag-and-drop beneran pakai dnd-kit — blok dari panel kiri
- * bisa di-drag ke susunan/kanvas di posisi yang dituju (klik tetap
- * jalan sebagai jalan pintas), blok di susunan bisa di-drag untuk
- * mengubah urutan, dan proyek tersimpan otomatis ke localStorage.
+ * Tahap 2: drag-and-drop beneran pakai dnd-kit + autosave
+ * localStorage.
  *
- * Jujur soal tahap ini: parallax baru tersimpan di data (efek visual
- * menyusul di tahap polish), tombol Ekspor HTML belum berfungsi
- * (Tahap 3), autosave masih satu proyek di localStorage (dashboard
- * multi-proyek + IndexedDB menyusul).
+ * Tahap 3: tombol Ekspor HTML hidup — satu file .html mandiri dari
+ * ekspor() mesin yang sama (CSS + script parallax tertanam, tanpa
+ * CDN), dan parallax benar-benar bergerak di pratinjau (logika yang
+ * sama dengan script tertanam di file ekspor).
+ *
+ * Jujur soal tahap ini: autosave masih satu proyek di localStorage
+ * (dashboard multi-proyek + IndexedDB menyusul), blok Gambar/Galeri
+ * belum ada di panel.
  */
 
 /** Blok di editor membawa id lokal; id tidak ikut dikirim ke mesin. */
@@ -319,6 +325,83 @@ export default function App() {
     setHtml(render(JSON.stringify(dokumen)));
   }, [mesinSiap, dokumen]);
 
+  // Parallax visual di pratinjau: logika yang sama dengan script
+  // tertanam di file ekspor (SKRIP_PARALLAX di crates/engine) —
+  // geser posisi background blok data-parallax mengikuti scroll via
+  // requestAnimationFrame, hormati prefers-reduced-motion, di layar
+  // sempit geraknya dilembutkan separuh.
+  const refPratinjau = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const wadah = refPratinjau.current;
+    if (!wadah || !html) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+    const faktor: Record<string, number> = {
+      pelan: 0.06,
+      sedang: 0.12,
+      cepat: 0.2,
+    };
+    const elemen = Array.from(
+      wadah.querySelectorAll<HTMLElement>("[data-parallax]"),
+    );
+    if (elemen.length === 0) return;
+    for (const el of elemen) {
+      el.style.backgroundSize = "100% 140%";
+      el.style.backgroundPosition = "50% 50%";
+    }
+    let terjadwal = false;
+    const gambar = () => {
+      terjadwal = false;
+      const lembut = window.innerWidth < 640 ? 0.5 : 1;
+      const tengahLayar = window.innerHeight / 2;
+      for (const el of elemen) {
+        const kotak = el.getBoundingClientRect();
+        if (kotak.bottom < 0 || kotak.top > window.innerHeight) continue;
+        const jarak =
+          (kotak.top + kotak.height / 2 - tengahLayar) /
+          window.innerHeight;
+        const f =
+          (faktor[el.getAttribute("data-parallax") ?? "pelan"] ??
+            faktor.pelan) * lembut;
+        el.style.backgroundPosition = `50% ${(50 + jarak * f * 100).toFixed(2)}%`;
+      }
+    };
+    const mintaGambar = () => {
+      if (!terjadwal) {
+        terjadwal = true;
+        requestAnimationFrame(gambar);
+      }
+    };
+    // capture=true: ikut menangkap scroll wadah pratinjau.
+    document.addEventListener("scroll", mintaGambar, true);
+    window.addEventListener("resize", mintaGambar);
+    mintaGambar();
+    return () => {
+      document.removeEventListener("scroll", mintaGambar, true);
+      window.removeEventListener("resize", mintaGambar);
+    };
+  }, [html]);
+
+  /** Ekspor satu file HTML mandiri dari mesin yang sama, lalu unduh. */
+  function eksporHtml() {
+    if (!mesinSiap) return;
+    const berkas = ekspor(JSON.stringify(dokumen));
+    const namaBerkas =
+      dokumen.judul
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "halaman";
+    const url = URL.createObjectURL(
+      new Blob([berkas], { type: "text/html;charset=utf-8" }),
+    );
+    const tautan = document.createElement("a");
+    tautan.href = url;
+    tautan.download = `${namaBerkas}.html`;
+    tautan.click();
+    URL.revokeObjectURL(url);
+  }
+
   const terpilih = daftarBlok.find((b) => b.id === idTerpilih) ?? null;
 
   function tambahBlok(jenis: Blok["jenis"]) {
@@ -469,9 +552,10 @@ export default function App() {
         </div>
 
         <button
-          disabled
-          title="Ekspor HTML satu file menyusul di Tahap 3"
-          className="cursor-not-allowed rounded-full bg-[#F59E0B] px-4 py-1.5 text-sm font-bold text-slate-900 opacity-50"
+          onClick={eksporHtml}
+          disabled={!mesinSiap}
+          title="Unduh halaman ini sebagai satu file HTML mandiri"
+          className="rounded-full bg-[#F59E0B] px-4 py-1.5 text-sm font-bold text-slate-900 transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50"
         >
           Ekspor HTML
         </button>
@@ -559,6 +643,7 @@ export default function App() {
             </p>
           ) : (
             <div
+              ref={refPratinjau}
               className="mx-auto rounded-2xl bg-white px-6 py-2 shadow-sm ring-1 ring-slate-200 transition-[max-width] duration-300"
               style={{ maxWidth: LEBAR_PRATINJAU[ukuran] }}
               // HTML keluaran mesin render kita sendiri; teks pengguna
@@ -997,8 +1082,9 @@ function PanelPengaturan({
           </KolomIsian>
         )}
         <p className="mt-1 text-[11px] leading-snug text-slate-400">
-          Pengaturannya tersimpan di data blok; efek geraknya menyusul di
-          tahap polish.
+          Background blok bergerak halus saat halaman di-scroll — di
+          pratinjau dan di file hasil ekspor. Paling terasa pada blok
+          ber-background gradasi/gambar.
         </p>
       </div>
 
