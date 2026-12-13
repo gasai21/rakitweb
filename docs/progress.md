@@ -735,3 +735,29 @@ rilis berikutnya.
 Verifikasi: `npm run build` berhasil (TypeScript strict bersih);
 `dist/` disajikan statis dengan index dan aset .wasm berstatus
 200.
+
+## Perbaikan uji kegunaan: pemulihan editor dan umpan balik
+
+**13 Desember 2026.** Status: Selesai.
+
+- **Alamat per proyek:** editor memakai alamat `#/proyek/<id>`
+  sehingga halaman yang dimuat ulang kembali ke proyek yang
+  sedang dibuka, bukan ke dashboard.
+- **Umpan balik ekspor:** ekspor HTML menampilkan pesan berhasil
+  beserta nama berkas, termasuk pada mode pratinjau penuh.
+- **Undo/redo:** pilihan blok dipertahankan pada posisi yang sama
+  dan tindakan disertai keterangan; salinan blok berlabel
+  "Salinan" pada daftar susunan.
+- **Panel pengaturan:** pilihan warna background berlabel nama,
+  tombol Tanpa background berstatus jelas, dan pilihan tema
+  menjadi bilah menempel yang selalu terlihat saat panel digulir.
+- **Bahasa antarmuka:** lencana dan keterangan teknis mesin tidak
+  lagi ditampilkan menonjol kepada pengguna; blok Gambar memiliki
+  pengaturan ukuran penuh/sedang/kecil.
+
+Verifikasi: `cargo test` 18/18 lulus; `npm run build` berhasil
+(TypeScript strict bersih); `dist/` disajikan statis dengan index
+dan aset .wasm berstatus 200. Seluruh temuan uji kegunaan
+13 Desember 2026 telah ditangani; verifikasi visual dan rasa
+seret pada peramban sungguhan terjadwal pada tahap rilis
+berikutnya.

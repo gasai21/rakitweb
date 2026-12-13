@@ -26,11 +26,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import init, {
-  ekspor,
-  render,
-  versi_engine,
-} from "./wasm/rakitweb_engine.js";
+import init, { ekspor, render } from "./wasm/rakitweb_engine.js";
 import type {
   Background,
   Blok,
@@ -761,6 +757,11 @@ const DAFTAR_BLOK: {
 ];
 
 function labelBlok(blok: Blok): string {
+  const dasar = labelBlokDasar(blok);
+  return blok.labelEditor ? `${dasar} (${blok.labelEditor})` : dasar;
+}
+
+function labelBlokDasar(blok: Blok): string {
   switch (blok.jenis) {
     case "hero":
       return `Hero — ${blok.nama}`;
@@ -1008,6 +1009,7 @@ export default function App() {
   // Saat proyek baru dibuka/dibuat, daftarBlok diisi dari proyek —
   // autosave tidak boleh menimpa "terakhir diubah" hanya karena dibuka.
   const abaikanSimpan = useRef(false);
+  const sudahPulih = useRef(false);
   const proyekAktif =
     proyekSemua.find((p) => p.id === idProyekAktif) ?? null;
   const [idTerpilih, setIdTerpilih] = useState<number | null>(null);
@@ -1038,7 +1040,6 @@ export default function App() {
   const [ukuran, setUkuran] = useState<UkuranPratinjau>("desktop");
   const [modePratinjau, setModePratinjau] = useState(false);
   const [mesinSiap, setMesinSiap] = useState(false);
-  const [versi, setVersi] = useState("");
   const [galat, setGalat] = useState("");
   const [galatSimpan, setGalatSimpan] = useState("");
   const [pesanCadangan, setPesanCadangan] = useState("");
@@ -1067,7 +1068,6 @@ export default function App() {
     init()
       .then(() => {
         if (!aktif) return;
-        setVersi(versi_engine());
         setMesinSiap(true);
       })
       .catch((e: unknown) => {
@@ -1076,6 +1076,19 @@ export default function App() {
     return () => {
       aktif = false;
     };
+  }, []);
+
+  // Pulihkan editor proyek dari alamat #/proyek/<id> setelah
+  // halaman dimuat ulang.
+  useEffect(() => {
+    if (sudahPulih.current) return;
+    sudahPulih.current = true;
+    const cocok = window.location.hash.match(/^#\/proyek\/(.+)$/);
+    if (!cocok) return;
+    const proyek = proyekSemua.find((p) => p.id === cocok[1]);
+    if (proyek) bukaProyek(proyek);
+    // Hanya sekali saat aplikasi pertama dimuat.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const dokumen: Dokumen = useMemo(
@@ -1168,7 +1181,16 @@ export default function App() {
     tautan.download = `${namaBerkas}.html`;
     tautan.click();
     URL.revokeObjectURL(url);
+    setPesanCadangan(
+      `Berhasil diekspor sebagai ${namaBerkas}.html — file terunduh ke perangkatmu dan dapat dibuka di peramban mana pun.`,
+    );
   }
+
+  useEffect(() => {
+    if (!pesanCadangan) return;
+    const t = setTimeout(() => setPesanCadangan(""), 7000);
+    return () => clearTimeout(t);
+  }, [pesanCadangan]);
 
   useEffect(() => {
     if (!modePratinjau) return;
@@ -1276,8 +1298,15 @@ export default function App() {
 
   function terapkanRiwayat(target: Blok[]) {
     abaikanRiwayat.current = true;
-    setDaftarBlok(target.map((b) => bungkus(structuredClone(b))));
-    setIdTerpilih(null);
+    const dibungkus = target.map((b) => bungkus(structuredClone(b)));
+    setDaftarBlok(dibungkus);
+    // Pertahankan pilihan pada posisi yang sama bila bloknya ada.
+    const indeks = daftarBlok.findIndex((b) => b.id === idTerpilih);
+    setIdTerpilih(
+      indeks >= 0 && dibungkus.length > 0
+        ? dibungkus[Math.min(indeks, dibungkus.length - 1)].id
+        : null,
+    );
     setVersiRiwayat((v) => v + 1);
   }
 
@@ -1287,6 +1316,7 @@ export default function App() {
     if (!target) return;
     r.redo.push(daftarBlok.map((b) => structuredClone(b.blok)));
     terapkanRiwayat(target);
+    setPesanCadangan("Perubahan terakhir diurungkan.");
   }
 
   function redo() {
@@ -1295,6 +1325,7 @@ export default function App() {
     if (!target) return;
     r.undo.push(daftarBlok.map((b) => structuredClone(b.blok)));
     terapkanRiwayat(target);
+    setPesanCadangan("Perubahan diulangi kembali.");
   }
 
   // Pintasan Ctrl/Cmd+Z (undo) dan Ctrl/Cmd+Shift+Z / Ctrl+Y (redo).
@@ -1381,7 +1412,14 @@ export default function App() {
   function duplikatBlok(id: number) {
     const i = daftarBlok.findIndex((b) => b.id === id);
     if (i < 0) return;
-    const salinan = bungkus(structuredClone(daftarBlok[i].blok));
+    const blokSalinan = structuredClone(daftarBlok[i].blok);
+    const nomor =
+      daftarBlok.filter((b) =>
+        (b.blok.labelEditor ?? "").startsWith("Salinan"),
+      ).length + 1;
+    blokSalinan.labelEditor =
+      nomor === 1 ? "Salinan" : `Salinan ${nomor}`;
+    const salinan = bungkus(blokSalinan);
     setDaftarBlok((lama) => {
       const hasil = [...lama];
       hasil.splice(i + 1, 0, salinan);
@@ -1460,6 +1498,8 @@ export default function App() {
     setDaftarBlok(proyek.blok.map((b) => bungkus(structuredClone(b))));
     setIdTerpilih(null);
     setTampilan("editor");
+    // Alamat per proyek: muat ulang halaman kembali ke editor ini.
+    window.history.replaceState(null, "", `#/proyek/${proyek.id}`);
   }
 
   function buatProyek(nama: string, temaId: string, blok: Blok[]) {
@@ -1871,10 +1911,8 @@ export default function App() {
           />
         )}
         <p className="px-6 pb-6 text-center text-[11px] text-slate-400">
-          {versi
-            ? `Mesin: ${versi} · Proyek tersimpan di browser ini`
-            : "Memuat mesin WebAssembly…"}
-          {galat ? ` · Gagal memuat mesin: ${galat}` : ""}
+          Proyek tersimpan otomatis di browser ini.
+          {galat ? ` Editor gagal disiapkan: ${galat}` : ""}
         </p>
       </div>
     );
@@ -1923,20 +1961,21 @@ export default function App() {
             Ekspor HTML
           </button>
         </header>
+        {bannerStatus}
         <main className="min-h-0 flex-1 overflow-y-auto p-6">
           {galat ? (
             <p className="mx-auto max-w-xl rounded-xl bg-red-50 p-4 text-red-700">
-              Gagal memuat mesin Wasm: {galat}
+              Editor gagal disiapkan: {galat}
             </p>
           ) : (
             <div
               ref={refPratinjau}
-              className="mx-auto bg-white shadow-md transition-[max-width] duration-300 [container-type:inline-size]"
+              className="mx-auto w-full bg-white shadow-md transition-[max-width] duration-300 [container-type:inline-size]"
               style={{ maxWidth: LEBAR_PRATINJAU[ukuran] }}
               // HTML keluaran mesin render kita sendiri; teks pengguna
               // sudah di-escape di sisi Rust (lihat crates/engine).
               dangerouslySetInnerHTML={{
-                __html: html || "<p>Merender pratinjau…</p>",
+                __html: html || "<p>Menyiapkan halaman…</p>",
               }}
             />
           )}
@@ -1972,12 +2011,12 @@ export default function App() {
           <span className="text-xl font-extrabold text-[#6366F1]">
             RakitWeb
           </span>
-          <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-[#6366F1]">
-            Ditenagai WebAssembly
-          </span>
         </div>
         <button
-          onClick={() => setTampilan("dashboard")}
+          onClick={() => {
+            window.history.replaceState(null, "", "#/");
+            setTampilan("dashboard");
+          }}
           className="rounded-full border border-slate-200 px-3 py-1 text-sm font-medium text-slate-600 transition hover:border-[#6366F1] hover:text-[#6366F1]"
         >
           ← Dashboard
@@ -2145,9 +2184,7 @@ export default function App() {
             >
               Atur ulang ke contoh awal
             </button>
-            <p className="mt-1">
-              {versi ? `Mesin: ${versi}` : "Memuat mesin WebAssembly…"}
-            </p>
+
           </div>
         </aside>
 
@@ -2156,7 +2193,7 @@ export default function App() {
           <div ref={refBungkusKanvas} className="relative">
           {galat ? (
             <p className="mx-auto max-w-xl rounded-xl bg-red-50 p-4 text-red-700">
-              Gagal memuat mesin Wasm: {galat}
+              Editor gagal disiapkan: {galat}
             </p>
           ) : (
             <div
@@ -2177,7 +2214,7 @@ export default function App() {
               // HTML keluaran mesin render kita sendiri; teks pengguna
               // sudah di-escape di sisi Rust (lihat crates/engine).
               dangerouslySetInnerHTML={{
-                __html: html || "<p>Merender pratinjau…</p>",
+                __html: html || "<p>Menyiapkan halaman…</p>",
               }}
             />
           )}
@@ -2209,45 +2246,43 @@ export default function App() {
 
         {/* ── Panel kanan: pengaturan blok terpilih ──────────────── */}
         <aside className="h-full min-h-0 w-72 shrink-0 overflow-y-auto border-l border-slate-200 bg-white p-4">
-          <h2 className="mb-2 text-xs font-bold tracking-wide text-slate-500 uppercase">
-            Tema Halaman
-          </h2>
-          <div className="mb-5 grid grid-cols-2 gap-2">
-            {DAFTAR_TEMA.map((t) => {
-              const aktif = temaDariId(proyekAktif.temaId).id === t.id;
-              return (
-                <button
-                  key={t.id}
-                  onClick={() => aturTema(t.id)}
-                  title={`Pakai tema ${t.nama}`}
-                  className={`rounded-xl border p-2 text-left transition ${
-                    aktif
-                      ? "border-[#6366F1] bg-indigo-50 ring-1 ring-[#6366F1]"
-                      : "border-slate-200 hover:border-slate-300"
-                  }`}
-                >
-                  <span className="mb-1 flex gap-1">
-                    {[t.tema.warnaUtama, t.tema.warnaLatar, t.tema.warnaAksen].map(
-                      (warna, i) => (
-                        <span
-                          key={i}
-                          className="h-4 w-4 rounded-full ring-1 ring-slate-200"
-                          style={{ background: warna }}
-                        />
-                      ),
-                    )}
-                  </span>
-                  <span className="block text-xs font-semibold text-slate-700">
+          <div className="sticky -top-4 z-10 -mx-4 -mt-4 border-b border-slate-100 bg-white px-4 pt-4 pb-3">
+            <h2 className="mb-2 text-xs font-bold tracking-wide text-slate-500 uppercase">
+              Tema Halaman
+            </h2>
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {DAFTAR_TEMA.map((t) => {
+                const aktif = temaDariId(proyekAktif.temaId).id === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    onClick={() => aturTema(t.id)}
+                    title={`Pakai tema ${t.nama} (${t.tema.font})`}
+                    aria-pressed={aktif}
+                    className={`flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition ${
+                      aktif
+                        ? "border-[#6366F1] bg-indigo-50 text-[#6366F1] ring-1 ring-[#6366F1]"
+                        : "border-slate-200 text-slate-600 hover:border-slate-300"
+                    }`}
+                  >
+                    <span className="flex -space-x-1">
+                      {[t.tema.warnaUtama, t.tema.warnaLatar, t.tema.warnaAksen].map(
+                        (warna, i) => (
+                          <span
+                            key={i}
+                            className="h-3.5 w-3.5 rounded-full ring-1 ring-white"
+                            style={{ background: warna }}
+                          />
+                        ),
+                      )}
+                    </span>
                     {t.nama}
-                  </span>
-                  <span className="block text-[11px] text-slate-400">
-                    {t.tema.font}
-                  </span>
-                </button>
-              );
-            })}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <h2 className="mb-3 text-xs font-bold tracking-wide text-slate-500 uppercase">
+          <h2 className="mt-4 mb-3 text-xs font-bold tracking-wide text-slate-500 uppercase">
             Pengaturan Blok
           </h2>
           {terpilih ? (
@@ -2301,9 +2336,6 @@ function KepalaNavigasi({
       <div className="flex items-baseline gap-2">
         <span className="text-2xl font-extrabold text-[#6366F1]">
           RakitWeb
-        </span>
-        <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-[#6366F1]">
-          Ditenagai WebAssembly
         </span>
       </div>
       <nav className="mx-auto flex rounded-full bg-slate-100 p-1 text-sm">
@@ -2464,9 +2496,6 @@ function Dashboard({
                   <h2 className="font-bold text-slate-800">
                     {proyek.nama}
                   </h2>
-                  <span className="shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-[#6366F1]">
-                    Ditenagai WebAssembly
-                  </span>
                 </div>
                 <p className="mt-1 text-xs text-slate-400">
                   Terakhir diubah {formatDiubah(proyek.diubah)} · Tema{" "}
@@ -2968,6 +2997,22 @@ function PanelPengaturan({
               }
             />
           </KolomIsian>
+          <KolomIsian label="Ukuran gambar">
+            <select
+              className={KELAS_ISIAN}
+              value={blok.ukuran ?? "penuh"}
+              onChange={(e) =>
+                onUbah({
+                  ...blok,
+                  ukuran: e.target.value as "penuh" | "sedang" | "kecil",
+                })
+              }
+            >
+              <option value="penuh">Penuh selebar halaman</option>
+              <option value="sedang">Sedang (di tengah)</option>
+              <option value="kecil">Kecil (di tengah)</option>
+            </select>
+          </KolomIsian>
         </>
       )}
 
@@ -3205,15 +3250,25 @@ function PanelPengaturan({
             return (
               <button
                 key={warna}
-                title={nama}
+                title={`Background ${nama}`}
+                aria-label={`Background ${nama}`}
                 onClick={() =>
                   aturBackground({ jenis: "warna", warna })
                 }
-                className={`h-8 w-8 rounded-full ring-2 ring-offset-1 transition ${
-                  aktif ? "ring-[#6366F1]" : "ring-slate-200 hover:ring-slate-300"
-                }`}
-                style={{ background: warna }}
-              />
+                className="flex w-14 flex-col items-center gap-1"
+              >
+                <span
+                  className={`h-8 w-8 rounded-full ring-2 ring-offset-1 transition ${
+                    aktif
+                      ? "ring-[#6366F1]"
+                      : "ring-slate-200 hover:ring-slate-300"
+                  }`}
+                  style={{ background: warna }}
+                />
+                <span className="text-center text-[10px] leading-tight text-slate-500">
+                  {nama}
+                </span>
+              </button>
             );
           })}
         </div>
@@ -3226,23 +3281,38 @@ function PanelPengaturan({
             return (
               <button
                 key={nama}
-                title={`Gradasi ${nama}`}
+                title={`Background gradasi ${nama}`}
+                aria-label={`Background gradasi ${nama}`}
                 onClick={() =>
                   aturBackground({ jenis: "gradasi", dari, ke })
                 }
-                className={`h-8 w-12 rounded-full ring-2 ring-offset-1 transition ${
-                  aktif ? "ring-[#6366F1]" : "ring-slate-200 hover:ring-slate-300"
-                }`}
-                style={{
-                  background: `linear-gradient(135deg, ${dari}, ${ke})`,
-                }}
-              />
+                className="flex w-16 flex-col items-center gap-1"
+              >
+                <span
+                  className={`h-8 w-12 rounded-full ring-2 ring-offset-1 transition ${
+                    aktif
+                      ? "ring-[#6366F1]"
+                      : "ring-slate-200 hover:ring-slate-300"
+                  }`}
+                  style={{
+                    background: `linear-gradient(135deg, ${dari}, ${ke})`,
+                  }}
+                />
+                <span className="text-center text-[10px] leading-tight text-slate-500">
+                  {nama}
+                </span>
+              </button>
             );
           })}
         </div>
         <button
           onClick={() => aturBackground(undefined)}
-          className="text-sm font-medium text-slate-500 underline-offset-2 hover:text-[#6366F1] hover:underline"
+          aria-pressed={!bgTerpilih}
+          className={`rounded-full border px-3 py-1.5 text-sm font-semibold transition ${
+            !bgTerpilih
+              ? "border-[#6366F1] bg-indigo-50 text-[#6366F1]"
+              : "border-slate-200 text-slate-600 hover:border-[#6366F1] hover:text-[#6366F1]"
+          }`}
         >
           Tanpa background
         </button>
