@@ -270,7 +270,12 @@ Verifikasi lokal: YAML workflow ter-parse valid dan
 `npm run build` di `apps/web` tetap bersih. Belum terverifikasi:
 workflow-nya sendiri di GitHub Actions dan deploy pertamanya —
 menunggu pemilik proyek membuat proyek Pages `rakitweb` di Cloudflare
-dan memasang kedua secrets di GitHub.
+dan memasang kedua secrets di GitHub. Catatan: file
+`.github/workflows/deploy.yml` belum ikut ter-push karena integrasi
+GitHub yang dipakai agent tidak punya izin `workflows` (403 saat
+push); file-nya sudah jadi di salinan lokal dan perlu ditambahkan
+manual lewat GitHub (Add file → buat `.github/workflows/deploy.yml`)
+atau push dari mesin pemilik proyek.
 
 ## Tahap berikutnya (rencana)
 
