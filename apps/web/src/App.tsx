@@ -1020,6 +1020,15 @@ export default function App() {
   const [galat, setGalat] = useState("");
   const [galatSimpan, setGalatSimpan] = useState("");
   const [pesanCadangan, setPesanCadangan] = useState("");
+  const [, setVersiRiwayat] = useState(0);
+  // Riwayat undo/redo susunan+isi blok (snapshot Blok[], maks 50).
+  const riwayat = useRef<{
+    undo: Blok[][];
+    redo: Blok[][];
+    terakhir: Blok[] | null;
+    waktu: number;
+  }>({ undo: [], redo: [], terakhir: null, waktu: 0 });
+  const abaikanRiwayat = useRef(false);
   const [html, setHtml] = useState("");
 
   useEffect(() => {
@@ -1141,6 +1150,85 @@ export default function App() {
 
   const terpilih = daftarBlok.find((b) => b.id === idTerpilih) ?? null;
 
+  useEffect(() => {
+    const snapshot = daftarBlok.map((b) => structuredClone(b.blok));
+    const r = riwayat.current;
+    if (abaikanRiwayat.current) {
+      abaikanRiwayat.current = false;
+      r.terakhir = snapshot;
+      return;
+    }
+    if (r.terakhir === null) {
+      r.terakhir = snapshot;
+      return;
+    }
+    if (JSON.stringify(r.terakhir) === JSON.stringify(snapshot)) return;
+    const sekarang = Date.now();
+    // Ketikan beruntun dalam 700ms digabung jadi satu langkah undo.
+    if (sekarang - r.waktu > 700) {
+      r.undo.push(r.terakhir);
+      if (r.undo.length > 50) r.undo.shift();
+      r.redo = [];
+      r.waktu = sekarang;
+      setVersiRiwayat((v) => v + 1);
+    }
+    r.terakhir = snapshot;
+  }, [daftarBlok]);
+
+  function terapkanRiwayat(target: Blok[]) {
+    abaikanRiwayat.current = true;
+    setDaftarBlok(target.map((b) => bungkus(structuredClone(b))));
+    setIdTerpilih(null);
+    setVersiRiwayat((v) => v + 1);
+  }
+
+  function undo() {
+    const r = riwayat.current;
+    const target = r.undo.pop();
+    if (!target) return;
+    r.redo.push(daftarBlok.map((b) => structuredClone(b.blok)));
+    terapkanRiwayat(target);
+  }
+
+  function redo() {
+    const r = riwayat.current;
+    const target = r.redo.pop();
+    if (!target) return;
+    r.undo.push(daftarBlok.map((b) => structuredClone(b.blok)));
+    terapkanRiwayat(target);
+  }
+
+  // Pintasan Ctrl/Cmd+Z (undo) dan Ctrl/Cmd+Shift+Z / Ctrl+Y (redo).
+  // Di dalam isian teks, undo bawaan peramban yang berlaku.
+  useEffect(() => {
+    const saatTombol = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const sasaran = e.target as HTMLElement | null;
+      if (
+        sasaran &&
+        (sasaran.tagName === "INPUT" ||
+          sasaran.tagName === "TEXTAREA" ||
+          sasaran.tagName === "SELECT" ||
+          sasaran.isContentEditable)
+      ) {
+        return;
+      }
+      const tombol = e.key.toLowerCase();
+      if (tombol === "z" && e.shiftKey) {
+        e.preventDefault();
+        redo();
+      } else if (tombol === "z") {
+        e.preventDefault();
+        undo();
+      } else if (tombol === "y") {
+        e.preventDefault();
+        redo();
+      }
+    };
+    window.addEventListener("keydown", saatTombol);
+    return () => window.removeEventListener("keydown", saatTombol);
+  });
+
   function tambahBlok(jenis: Blok["jenis"]) {
     const baru = bungkus(blokBaru(jenis));
     setDaftarBlok((lama) => [...lama, baru]);
@@ -1154,6 +1242,12 @@ export default function App() {
   }
 
   function hapusBlok(id: number) {
+    const target = daftarBlok.find((b) => b.id === id);
+    const yakin = window.confirm(
+      `Hapus blok "${target ? labelBlok(target.blok) : ""}" dari halaman? ` +
+        "Tindakan ini dapat dibatalkan dengan Undo (Ctrl+Z).",
+    );
+    if (!yakin) return;
     setDaftarBlok((lama) => lama.filter((b) => b.id !== id));
     if (idTerpilih === id) setIdTerpilih(null);
   }
@@ -1171,6 +1265,11 @@ export default function App() {
   }
 
   function aturUlangContoh() {
+    const yakin = window.confirm(
+      "Atur ulang halaman ke contoh awal? Susunan blok saat ini akan diganti. " +
+        "Tindakan ini dapat dibatalkan dengan Undo (Ctrl+Z).",
+    );
+    if (!yakin) return;
     const segar = BLOK_AWAL.map((b) => bungkus(structuredClone(b.blok)));
     setDaftarBlok(segar);
     setIdTerpilih(segar[0]?.id ?? null);
@@ -1209,6 +1308,9 @@ export default function App() {
 
   function bukaProyek(proyek: Proyek) {
     abaikanSimpan.current = true;
+    abaikanRiwayat.current = true;
+    riwayat.current = { undo: [], redo: [], terakhir: null, waktu: 0 };
+    setVersiRiwayat((v) => v + 1);
     setIdProyekAktif(proyek.id);
     setDaftarBlok(proyek.blok.map((b) => bungkus(structuredClone(b))));
     setIdTerpilih(null);
@@ -1553,6 +1655,24 @@ export default function App() {
           ))}
         </div>
 
+        <div className="flex gap-1">
+          <button
+            onClick={undo}
+            disabled={riwayat.current.undo.length === 0}
+            title="Urungkan perubahan terakhir (Ctrl+Z)"
+            className="rounded-full border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-600 transition hover:border-[#6366F1] hover:text-[#6366F1] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            ↩ Undo
+          </button>
+          <button
+            onClick={redo}
+            disabled={riwayat.current.redo.length === 0}
+            title="Ulangi perubahan yang diurungkan (Ctrl+Shift+Z)"
+            className="rounded-full border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-600 transition hover:border-[#6366F1] hover:text-[#6366F1] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            ↪ Redo
+          </button>
+        </div>
         <button
           onClick={() => setModePratinjau(true)}
           title="Lihat halaman seperti pengunjung melihatnya, layar penuh"

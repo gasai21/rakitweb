@@ -527,3 +527,23 @@ Verifikasi: `npm run build` berhasil (TypeScript strict bersih);
 `dist/` disajikan statis dengan index dan aset .wasm berstatus 200.
 Mesin tidak berubah pada batch ini. Verifikasi visual alur
 impor/ekspor pada browser terjadwal pada tahap rilis berikutnya.
+
+## Undo/redo editor dan konfirmasi tindakan destruktif
+
+**13 Desember 2026.** Status: Selesai.
+
+- **Undo/redo:** perubahan susunan dan isi blok dapat diurungkan dan
+  diulangi melalui tombol Undo/Redo pada toolbar editor maupun
+  pintasan Ctrl/Cmd+Z dan Ctrl/Cmd+Shift+Z (serta Ctrl+Y). Riwayat
+  menyimpan hingga 50 langkah; ketikan beruntun dalam jeda singkat
+  digabung menjadi satu langkah. Riwayat dimulai ulang setiap
+  proyek dibuka. Di dalam isian teks, undo bawaan peramban tetap
+  berlaku.
+- **Konfirmasi:** penghapusan blok dan pengaturan ulang halaman ke
+  contoh awal meminta konfirmasi terlebih dahulu, dengan keterangan
+  bahwa tindakan tersebut dapat dibatalkan melalui Undo.
+
+Verifikasi: `npm run build` berhasil (TypeScript strict bersih);
+`dist/` disajikan statis dengan index dan aset .wasm berstatus 200.
+Mesin tidak berubah pada batch ini. Verifikasi visual interaksi
+undo/redo pada browser terjadwal pada tahap rilis berikutnya.
