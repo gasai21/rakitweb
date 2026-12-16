@@ -2607,7 +2607,7 @@ export default function App() {
                 elemenEdit.addEventListener("keydown", saatTombolEdit);
                 elemenEdit.addEventListener("paste", saatTempel);
               }}
-              className="mx-auto cursor-pointer rounded-2xl bg-white px-6 py-2 shadow-sm ring-1 ring-slate-200 transition-[max-width] duration-300 [container-type:inline-size]"
+              className="mx-auto cursor-pointer rounded-2xl bg-white px-0 py-2 shadow-sm ring-1 ring-slate-200 transition-[max-width] duration-300 [container-type:inline-size]"
               style={{ maxWidth: LEBAR_PRATINJAU[ukuran] }}
               // HTML keluaran mesin render kita sendiri; teks pengguna
               // sudah di-escape di sisi Rust (lihat crates/engine).

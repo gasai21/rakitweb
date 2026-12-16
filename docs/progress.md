@@ -975,3 +975,52 @@ Verifikasi: `npm run build` berhasil; `dist/` disajikan statis
 dengan index dan aset .wasm berstatus 200. Mesin tidak berubah
 pada batch ini. Tampilan pada HP sungguhan diverifikasi pada
 tahap rilis berikutnya oleh pemilik proyek.
+
+## Tinggi item mengikuti lebar wadah
+
+**16 Desember 2026.** Status: Selesai.
+
+- **Latar belakang:** audit responsivitas menemukan lebar item
+  telah mengikuti lebar wadah, tetapi tinggi sejumlah item masih
+  ditetapkan dengan angka tetap sehingga tidak mengikuti lebar
+  layar maupun isi.
+- **Gambar kartu dan kartu produk:** tinggi tetap 170 piksel
+  diganti rasio aspek 4:3 dengan batas maksimum 280 piksel,
+  sehingga tinggi gambar mengikuti lebar kartu pada seluruh
+  ukuran layar.
+- **Judul hero:** ukuran huruf kini dihitung dari lebar wadah
+  halaman (satuan container `cqw`), bukan lebar jendela, sehingga
+  pratinjau ukuran HP pada editor menampilkan ukuran yang sama
+  dengan hasil ekspor pada perangkat HP.
+- **Blok gambar:** rasio aspek ditetapkan per ukuran (penuh
+  16:9, sedang 4:3, kecil 1:1) dengan batas tinggi maksimum;
+  penampung gambar yang gagal dimuat mempertahankan rasio yang
+  sama sehingga tata letak tidak bergeser.
+- **Banner promo, judul bagian, hero tengah, dan footer kolom:**
+  padding, tinggi minimum, ukuran huruf, dan jarak antarkolom
+  memakai `clamp()` berbasis lebar wadah; judul bagian
+  memperoleh tinggi baris eksplisit.
+- **Menu navbar:** batas tinggi menu terbuka diganti dari 400
+  piksel menjadi 80% tinggi viewport dengan gulir vertikal,
+  sehingga seluruh item menu dapat dijangkau.
+- **Kartu dalam baris:** kartu dan banner mengisi tinggi kolom
+  melalui flex; tautan kartu ditempatkan pada dasar kartu.
+  Margin vertikal kartu pada kolom yang menumpuk di wadah sempit
+  dinetralkan agar jarak antarkartu tidak berlipat dengan gap
+  baris.
+- **Tombol:** tinggi sentuh minimum 44 piksel, teks terpusat,
+  dan lebar maksimum 100% wadah, berlaku pula pada tombol hero
+  dan banner.
+- **Kanvas editor:** padding samping wadah pratinjau dihapus
+  sehingga lebar isi bersih pratinjau HP (358 piksel) sama
+  dengan lebar isi pada perangkat HP selebar 390 piksel.
+
+Seluruh perubahan gaya berada pada fungsi render mesin yang
+sama, sehingga pratinjau editor, pratinjau penuh, dan ekspor
+HTML menampilkan hasil yang identik.
+
+Verifikasi: tes mesin Rust 21/21 lulus, termasuk tes regresi
+baru yang memastikan nilai tinggi tetap lama tidak kembali pada
+render dan ekspor; `wasm-pack build` dan `npm run build`
+berhasil. Tampilan pada HP sungguhan diverifikasi pada tahap
+rilis berikutnya oleh pemilik proyek.
