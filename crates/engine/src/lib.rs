@@ -171,6 +171,10 @@ const SKRIP_PARALLAX: &str = r#"
 fn ada_parallax_aktif(blok: &[Blok]) -> bool {
     blok.iter().any(|b| {
         let (parallax, kolom) = match b {
+            Blok::Hero { parallax, isi, .. } if isi.is_some() => {
+                return parallax.as_ref().is_some_and(|p| p.aktif)
+                    || isi.as_ref().is_some_and(|items| ada_parallax_aktif(items));
+            }
             Blok::Hero { parallax, .. }
             | Blok::Navbar { parallax, .. }
             | Blok::Teks { parallax, .. }
@@ -304,6 +308,22 @@ enum Background {
     },
 }
 
+/// Efek visual blok (acuan: `Efek` di packages/shared).
+/// Saat ini yang dirender mesin: kaca buram (glassmorphism).
+#[derive(Deserialize, Clone, Default)]
+struct Efek {
+    #[serde(rename = "kacaBuram", default)]
+    kaca_buram: Option<bool>,
+}
+
+impl Efek {
+    fn kaca(&self) -> bool { self.kaca_buram.unwrap_or(false) }
+}
+
+/// Gaya kartu kaca: transparan, blur latar, border tipis terang.
+/// Untuk item di atas foto (mis. statistik di dalam hero).
+const GAYA_KACA: &str = "background:rgba(255,255,255,.16);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.45);box-shadow:0 8px 32px rgba(0,0,0,.18)";
+
 /// Pengaturan parallax: keluar sebagai atribut `data-parallax`;
 /// efek geraknya dijalankan script kecil (lihat [`SKRIP_PARALLAX`]).
 #[derive(Deserialize, Clone)]
@@ -321,6 +341,8 @@ enum Blok {
         tombol: Option<String>,
         label: Option<String>,
         gambar: Option<String>,
+        /// Item di dalam hero (statistik/tombol/kartu kecil).
+        isi: Option<Vec<Blok>>,
         background: Option<Background>,
         parallax: Option<Parallax>,
     },
@@ -333,6 +355,7 @@ enum Blok {
     Teks {
         isi: String,
         gaya: Option<String>,
+        efek: Option<Efek>,
         background: Option<Background>,
         parallax: Option<Parallax>,
     },
@@ -355,6 +378,7 @@ enum Blok {
         deskripsi: Option<String>,
         tautan: Option<String>,
         gambar: Option<String>,
+        efek: Option<Efek>,
         background: Option<Background>,
         parallax: Option<Parallax>,
     },
@@ -363,6 +387,7 @@ enum Blok {
         nama: String,
         harga: String,
         tautan: Option<String>,
+        efek: Option<Efek>,
         background: Option<Background>,
         parallax: Option<Parallax>,
     },
@@ -454,6 +479,7 @@ fn render_dokumen(json: &str, editor: bool) -> Result<String, String> {
             &mut penanda,
             editor,
             &indeks.to_string(),
+            true,
         );
         if editor {
             html.push_str("</div>");
@@ -608,6 +634,10 @@ fn render_blok(
     penanda: &mut usize,
     editor: bool,
     jalur: &str,
+    // Blok tingkat atas halaman (bukan di dalam kolom): latarnya
+    // menjadi pita selebar penuh halaman, bukan kartu kecil
+    // melayang dengan margin dan sudut membulat.
+    atas: bool,
 ) {
     let warna = &tema.utama;
     match blok {
@@ -617,6 +647,7 @@ fn render_blok(
             tombol,
             label,
             gambar,
+            isi,
             background,
             parallax,
         } => {
@@ -665,11 +696,30 @@ fn render_blok(
                 }
                 _ => String::new(),
             };
+            // Item di dalam hero: baris fleksibel di bawah tombol,
+            // tiap item selebar rata dan menumpuk di wadah sempit.
+            let mut isi_html = String::new();
+            if let Some(items) = isi {
+                if !items.is_empty() {
+                    isi_html.push_str("<div style=\"display:flex;gap:14px;flex-wrap:wrap;margin-top:28px;text-align:left\">");
+                    for (i, item) in items.iter().enumerate() {
+                        isi_html.push_str("<div style=\"flex:1 1 150px;min-width:min(150px,100%);display:flex;box-sizing:border-box\">");
+                        render_blok(item, tema, &mut isi_html, penanda, editor, &format!("{jalur}.isi.{i}"), false);
+                        isi_html.push_str("</div>");
+                    }
+                    isi_html.push_str("</div>");
+                }
+            }
             match gambar {
                 // Varian dua sisi: teks kiri, foto kanan (landing page).
                 Some(g) if !g.is_empty() => {
+                    let bingkai = if atas {
+                        "padding:clamp(36px,9cqw,64px) clamp(20px,6cqw,40px);margin:0 -16px"
+                    } else {
+                        "padding:clamp(24px,6%,40px) clamp(20px,5%,32px);border-radius:16px;margin:16px 0"
+                    };
                     html.push_str(&format!(
-                        "<header{} style=\"{bg}color:{warna_teks};padding:clamp(24px,6%,40px) clamp(20px,5%,32px);border-radius:16px;margin:16px 0;display:flex;gap:24px;flex-wrap:wrap;align-items:center;box-sizing:border-box;max-width:100%\">",
+                        "<header{} style=\"{bg}color:{warna_teks};{bingkai};display:flex;gap:24px;flex-wrap:wrap;align-items:center;box-sizing:border-box;max-width:100%\">",
                         atribut_parallax(parallax)
                     ));
                     html.push_str(&format!(
@@ -683,11 +733,20 @@ fn render_blok(
                         nama,
                         "width:100%;height:auto;aspect-ratio:4/3;max-height:340px;object-fit:cover;border-radius:24px;display:block",
                     ));
-                    html.push_str("</div></header>");
+                    html.push_str("</div>");
+                    if !isi_html.is_empty() {
+                        html.push_str(&format!("<div style=\"flex:1 1 100%\">{isi_html}</div>"));
+                    }
+                    html.push_str("</header>");
                 }
                 _ => {
+                    let bingkai = if atas {
+                        "padding:clamp(40px,10cqw,64px) clamp(20px,6cqw,40px);margin:0 -16px"
+                    } else {
+                        "padding:clamp(28px,10cqw,48px) clamp(18px,5cqw,24px);border-radius:16px;margin:16px 0"
+                    };
                     html.push_str(&format!(
-                        "<header{} style=\"{bg}color:{warna_teks};padding:clamp(28px,10cqw,48px) clamp(18px,5cqw,24px);text-align:center;border-radius:16px;margin:16px 0\">",
+                        "<header{} style=\"{bg}color:{warna_teks};{bingkai};text-align:center\">",
                         atribut_parallax(parallax)
                     ));
                     html.push_str(&label_html);
@@ -702,6 +761,7 @@ fn render_blok(
                         "max-width:520px;margin-left:auto;margin-right:auto",
                     ));
                     html.push_str(&tombol_html);
+                    html.push_str(&isi_html);
                     html.push_str("</header>");
                 }
             }
@@ -709,32 +769,49 @@ fn render_blok(
         Blok::Teks {
             isi,
             gaya,
+            efek,
             background,
             parallax,
         } => {
-            let bg = gaya_background(background);
-            let warna_teks = teks_kontras(background, tema);
+            let kaca = efek.as_ref().is_some_and(|e| e.kaca());
+            let bg = if kaca { format!("{GAYA_KACA};border-radius:16px;") } else { gaya_background(background) };
+            let warna_teks = if kaca { "#fff".to_string() } else { teks_kontras(background, tema) };
             if gaya.as_deref() == Some("judul") {
-                let padding = if bg.is_empty() {
-                    ""
+                // Judul berlatar di tingkat atas adalah kepala pita
+                // section selebar penuh; tanpa latar judul biasa.
+                let (padding, margin) = if bg.is_empty() {
+                    ("", "margin:clamp(28px,8cqw,44px) 0 8px;")
+                } else if atas {
+                    (
+                        "padding:clamp(20px,5cqw,32px) clamp(20px,6cqw,40px) clamp(16px,4cqw,24px);",
+                        "margin:0 -16px;",
+                    )
                 } else {
-                    "padding:16px;border-radius:12px;"
+                    (
+                        "padding:16px;border-radius:12px;",
+                        "margin:clamp(20px,6cqw,32px) 0 8px;",
+                    )
                 };
                 html.push_str(&format!(
-                    "<h2{}{} style=\"{bg}color:{warna_teks};{padding}margin:clamp(20px,6cqw,32px) 0 8px;text-align:center;font-size:clamp(24px,7cqw,32px);line-height:1.2;{}\">{}</h2>",
+                    "<h2{}{} style=\"{bg}color:{warna_teks};{padding}{margin}text-align:center;font-size:clamp(24px,7cqw,32px);line-height:1.2;{}\">{}</h2>",
                     atribut_parallax(parallax),
                     atribut_edit(editor, jalur, "isi"),
                     gaya_font_judul(tema),
                     escape(isi)
                 ));
             } else {
-                let padding = if bg.is_empty() {
-                    ""
+                let (padding, margin) = if bg.is_empty() {
+                    ("", "margin:16px 0;")
+                } else if atas {
+                    (
+                        "padding:clamp(28px,7cqw,44px) clamp(20px,6cqw,40px) 0;text-align:center;",
+                        "margin:0 -16px;",
+                    )
                 } else {
-                    "padding:16px;border-radius:12px;"
+                    ("padding:16px;border-radius:12px;", "margin:16px 0;")
                 };
                 html.push_str(&format!(
-                    "<p{}{} style=\"{bg}color:{warna_teks};{padding}line-height:1.7;margin:16px 0\">{}</p>",
+                    "<p{}{} style=\"{bg}color:{warna_teks};{padding}line-height:1.7;{margin}\">{}</p>",
                     atribut_parallax(parallax),
                     atribut_edit(editor, jalur, "isi"),
                     escape(isi)
@@ -750,13 +827,15 @@ fn render_blok(
             let href = tautan.as_deref().unwrap_or("#");
             let teks_tombol = if warna_terang(warna) { "#111827" } else { "#fff" };
             let bg = gaya_background(background);
-            let padding = if bg.is_empty() {
-                ""
+            let (padding, margin) = if bg.is_empty() {
+                ("", "margin:16px 0;")
+            } else if atas {
+                ("padding:clamp(20px,6cqw,32px) clamp(20px,6cqw,40px);", "margin:0 -16px;")
             } else {
-                "padding:16px;border-radius:12px;"
+                ("padding:16px;border-radius:12px;", "margin:16px 0;")
             };
             html.push_str(&format!(
-                "<p{} style=\"{bg}{padding}margin:16px 0\"><a href=\"{}\"{} style=\"background:{warna};color:{teks_tombol};padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;box-sizing:border-box;text-align:center;line-height:1.3\">{}</a></p>",
+                "<p{} style=\"{bg}{padding}{margin}\"><a href=\"{}\"{} style=\"background:{warna};color:{teks_tombol};padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;box-sizing:border-box;text-align:center;line-height:1.3\">{}</a></p>",
                 atribut_parallax(parallax),
                 escape(href),
                 atribut_edit(editor, jalur, "teks"),
@@ -768,32 +847,40 @@ fn render_blok(
             deskripsi,
             tautan,
             gambar,
+            efek,
             background,
             parallax,
         } => {
+            let kaca = efek.as_ref().is_some_and(|e| e.kaca());
             let bg = gaya_background(background);
             let kartu_terang = if bg.is_empty() {
                 !tema.gelap
             } else {
                 background_terang(background)
             };
-            let warna_teks = if bg.is_empty() {
+            let warna_teks = if kaca {
+                "#fff".to_string()
+            } else if bg.is_empty() {
                 tema.teks.clone()
             } else {
                 teks_kontras(background, tema)
             };
-            let warna_judul = aksen_kontras(kartu_terang, tema);
-            let warna_deskripsi = if kartu_terang { "#374151" } else { "#D1D5DB" };
-            let bg = if bg.is_empty() {
+            let warna_judul = if kaca { "#fff".to_string() } else { aksen_kontras(kartu_terang, tema) };
+            let warna_deskripsi = if kaca { "rgba(255,255,255,.85)" } else if kartu_terang { "#374151" } else { "#D1D5DB" };
+            let bg = if kaca {
+                format!("{GAYA_KACA};")
+            } else if bg.is_empty() {
                 format!("background:{};", tema.permukaan)
             } else {
                 bg
             };
+            let margin_kartu = if kaca { "margin:0;width:100%;" } else { "margin:16px 0;" };
             let ada_gambar = gambar.as_deref().is_some_and(|g| !g.is_empty());
             html.push_str(&format!(
-                "<article{} style=\"{bg}color:{warna_teks};border:1px solid rgba(127,127,127,.25);border-radius:16px;{}margin:16px 0;box-shadow:0 1px 3px rgba(0,0,0,.06);flex:1 1 auto;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden\">",
+                "<article{} style=\"{bg}color:{warna_teks};border:1px solid rgba(127,127,127,.25);border-radius:16px;{}{}box-shadow:0 1px 3px rgba(0,0,0,.06);flex:1 1 auto;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden\">",
                 atribut_parallax(parallax),
-                if ada_gambar { "" } else { "padding:20px;" }
+                if ada_gambar { "" } else { "padding:20px;" },
+                margin_kartu
             ));
             if ada_gambar {
                 html.push_str(&elemen_gambar(
@@ -838,7 +925,7 @@ fn render_blok(
             let bg = gaya_background(background);
             let warna_teks = teks_kontras(background, tema);
             html.push_str(&format!(
-                "<footer{}{} style=\"{bg}color:{warna_teks};border-top:1px solid #e5e7eb;margin:32px -16px -4px;padding:20px clamp(18px,6cqw,32px);text-align:center;opacity:.85;font-size:14px\">{}</footer>",
+                "<footer{}{} style=\"{bg}color:{warna_teks};border-top:1px solid #e5e7eb;margin:0 -16px -4px;padding:20px clamp(18px,6cqw,32px);text-align:center;opacity:.85;font-size:14px\">{}</footer>",
                 atribut_parallax(parallax),
                 atribut_edit(editor, jalur, "teks"),
                 escape(teks)
@@ -906,14 +993,16 @@ fn render_blok(
             parallax,
         } => {
             let bg = gaya_background(background);
-            let padding = if bg.is_empty() {
-                ""
+            let (padding, margin) = if bg.is_empty() {
+                ("", "margin:16px 0;")
+            } else if atas {
+                ("padding:clamp(24px,7cqw,44px) clamp(20px,6cqw,40px);", "margin:0 -16px;")
             } else {
-                "padding:16px;border-radius:12px;"
+                ("padding:16px;border-radius:12px;", "margin:16px 0;")
             };
             let alt = keterangan.as_deref().unwrap_or("");
             html.push_str(&format!(
-                "<figure{} style=\"{bg}{padding}margin:16px 0\">",
+                "<figure{} style=\"{bg}{padding}{margin}\">",
                 atribut_parallax(parallax)
             ));
             let gaya_gambar = match ukuran.as_deref() {
@@ -936,28 +1025,35 @@ fn render_blok(
             nama,
             harga,
             tautan,
+            efek,
             background,
             parallax,
         } => {
+            let kaca = efek.as_ref().is_some_and(|e| e.kaca());
             let bg = gaya_background(background);
             let kartu_terang = if bg.is_empty() {
                 !tema.gelap
             } else {
                 background_terang(background)
             };
-            let warna_teks = if bg.is_empty() {
+            let warna_teks = if kaca {
+                "#fff".to_string()
+            } else if bg.is_empty() {
                 tema.teks.clone()
             } else {
                 teks_kontras(background, tema)
             };
-            let warna_harga = aksen_kontras(kartu_terang, tema);
-            let bg = if bg.is_empty() {
+            let warna_harga = if kaca { "#fff".to_string() } else { aksen_kontras(kartu_terang, tema) };
+            let bg = if kaca {
+                format!("{GAYA_KACA};")
+            } else if bg.is_empty() {
                 format!("background:{};", tema.permukaan)
             } else {
                 bg
             };
+            let margin_kartu = if kaca { "margin:0;width:100%;" } else { "margin:16px 0;" };
             html.push_str(&format!(
-                "<article{} style=\"{bg}color:{warna_teks};border:1px solid rgba(127,127,127,.22);border-radius:16px;margin:16px 0;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.06);flex:1 1 auto;display:flex;flex-direction:column;box-sizing:border-box\">",
+                "<article{} style=\"{bg}color:{warna_teks};border:1px solid rgba(127,127,127,.22);border-radius:16px;{margin_kartu}overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.06);flex:1 1 auto;display:flex;flex-direction:column;box-sizing:border-box\">",
                 atribut_parallax(parallax)
             ));
             if let Some(g) = gambar {
@@ -1015,8 +1111,13 @@ fn render_blok(
             let banner_terang = !matches!(gambar, Some(g) if url_gambar_aman(g))
                 && background_terang(background);
             let warna_teks = if banner_terang { "#111827" } else { "#fff" };
+            let bingkai = if atas {
+                "padding:clamp(36px,9cqw,56px) clamp(20px,6cqw,40px);margin:0 -16px;min-height:clamp(180px,44cqw,240px)"
+            } else {
+                "border-radius:20px;padding:clamp(20px,6cqw,36px) clamp(18px,5cqw,28px);margin:16px 0;min-height:clamp(140px,38cqw,180px)"
+            };
             html.push_str(&format!(
-                "<section{} style=\"{latar}color:{warna_teks};border-radius:20px;padding:clamp(20px,6cqw,36px) clamp(18px,5cqw,28px);margin:16px 0;min-height:clamp(140px,38cqw,180px);display:flex;flex-direction:column;justify-content:flex-end;box-sizing:border-box;flex:1 1 auto\">",
+                "<section{} style=\"{latar}color:{warna_teks};{bingkai};display:flex;flex-direction:column;justify-content:flex-end;box-sizing:border-box;flex:1 1 auto\">",
                 atribut_parallax(parallax)
             ));
             html.push_str(&format!(
@@ -1061,7 +1162,7 @@ fn render_blok(
             let terang = background_terang(background);
             let warna_teks = if terang { "#111827" } else { "#fff" };
             html.push_str(&format!(
-                "<footer{} style=\"{bg}color:{warna_teks};margin:32px -16px -4px;padding:clamp(24px,7cqw,40px) clamp(18px,6cqw,32px) 24px\">",
+                "<footer{} style=\"{bg}color:{warna_teks};margin:0 -16px -4px;padding:clamp(24px,7cqw,40px) clamp(18px,6cqw,32px) 24px\">",
                 atribut_parallax(parallax)
             ));
             html.push_str(
@@ -1105,10 +1206,12 @@ fn render_blok(
         } => {
             let bg = gaya_background(background);
             let warna_teks = teks_kontras(background, tema);
-            let padding = if bg.is_empty() {
-                ""
+            let (padding, margin) = if bg.is_empty() {
+                ("", "margin:16px 0;")
+            } else if atas {
+                ("padding:clamp(24px,7cqw,44px) clamp(20px,6cqw,40px);", "margin:0 -16px;")
             } else {
-                "padding:8px 16px;border-radius:12px;"
+                ("padding:8px 16px;border-radius:12px;", "margin:16px 0;")
             };
             // Kolom berdampingan: flex-grow proporsional terhadap
             // `lebar` dengan basis 0, sehingga total lebar + gap tidak
@@ -1116,7 +1219,7 @@ fn render_blok(
             // kolom terakhir wrap ke bawah). Menumpuk hanya pada
             // wadah sempit lewat container query `.rw-baris`.
             html.push_str(&format!(
-                "<div{} class=\"rw-baris\" style=\"{bg}color:{warna_teks};{padding}display:flex;gap:16px;margin:16px 0;box-sizing:border-box\">",
+                "<div{} class=\"rw-baris\" style=\"{bg}color:{warna_teks};{padding}display:flex;gap:16px;{margin}box-sizing:border-box\">",
                 atribut_parallax(parallax)
             ));
             for (ki, k) in kolom.iter().enumerate() {
@@ -1126,7 +1229,7 @@ fn render_blok(
                 ));
                 for (bi, b) in k.blok.iter().enumerate() {
                     let jalur_anak = format!("{jalur}.kolom.{ki}.blok.{bi}");
-                    render_blok(b, tema, html, penanda, editor, &jalur_anak);
+                    render_blok(b, tema, html, penanda, editor, &jalur_anak, false);
                 }
                 html.push_str("</div>");
             }
@@ -1692,7 +1795,7 @@ mod tests {
             assert!(nav.contains("margin:-4px -16px 0"), "{nav}");
             assert!(!nav.contains("max-width"), "{nav}");
             // Footer sederhana juga selebar penuh seperti footer kolom.
-            assert!(html.contains("margin:32px -16px -4px"));
+            assert!(html.contains("margin:0 -16px -4px"));
         }
     }
 
@@ -1777,11 +1880,82 @@ mod tests {
                 ".rw-kolom>*{margin-top:0!important;margin-bottom:0!important}"
             ));
             // Banner, judul bagian, footer kolom: clamp cqw.
-            assert!(html.contains("min-height:clamp(140px,38cqw,180px)"));
+            assert!(html.contains("min-height:clamp(180px,44cqw,240px)"));
             assert!(html.contains("font-size:clamp(24px,7cqw,32px)"));
             assert!(html.contains("padding:clamp(24px,7cqw,40px)"));
             // Tombol memenuhi tinggi sentuh minimum 44px.
             assert!(html.contains("min-height:44px;max-width:100%"));
         }
+    }
+
+    #[test]
+    fn section_berlatar_selebar_penuh() {
+        // Section berlatar tingkat atas adalah pita selebar penuh
+        // menyatu tema (tanpa margin/sudut kartu kecil); blok yang
+        // sama di dalam kolom tetap kartu biasa.
+        let json = r##"{
+            "judul": "Uji",
+            "tema": { "warnaUtama": "#7C3AED", "font": "Inter",
+                      "warnaLatar": "#FFFFFF" },
+            "blok": [
+                { "jenis": "hero", "nama": "Halo",
+                  "background": { "jenis": "gradasi", "dari": "#F5F0FF", "ke": "#FFFFFF" } },
+                { "jenis": "teks", "isi": "Layanan",
+                  "background": { "jenis": "warna", "warna": "#FAF7FF" } },
+                { "jenis": "teks", "isi": "Judul Section", "gaya": "judul",
+                  "background": { "jenis": "warna", "warna": "#FAF7FF" } },
+                { "jenis": "baris",
+                  "background": { "jenis": "warna", "warna": "#FAF7FF" },
+                  "kolom": [{ "lebar": 1, "blok": [
+                      { "jenis": "banner", "judul": "Di Kolom" }
+                  ] }] },
+                { "jenis": "banner", "judul": "CTA",
+                  "background": { "jenis": "warna", "warna": "#7C3AED" } }
+            ]
+        }"##;
+        for html in [render(json), ekspor(json)] {
+            assert!(html.contains("margin:0 -16px"));
+            assert!(html.contains("padding:clamp(40px,10cqw,64px)"));
+            assert!(html.contains("background:#FAF7FF;"));
+            // Banner di kolom mempertahankan bingkai kartu.
+            assert!(html.contains("border-radius:20px;padding:clamp(20px,6cqw,36px)"));
+            // Banner tingkat atas tanpa sudut kartu.
+            assert!(html.contains("min-height:clamp(180px,44cqw,240px)"));
+        }
+    }
+
+    #[test]
+    fn hero_wadah_item_dan_efek_kaca() {
+        // Hero foto penuh berisi item statistik berkaca; hero lama
+        // tanpa isi tetap dirender seperti sebelumnya.
+        let json = r##"{
+            "judul": "Uji",
+            "tema": { "warnaUtama": "#3E7C4F", "font": "Inter",
+                      "warnaLatar": "#FBFAF5", "fontJudul": "Georgia" },
+            "blok": [
+                { "jenis": "hero", "nama": "Tanaman Indoor",
+                  "tombol": "Belanja",
+                  "background": { "jenis": "gambar",
+                    "sumber": "https://contoh.id/tanaman.jpg",
+                    "lapisan": "gelap" },
+                  "isi": [
+                    { "jenis": "proyek", "judul": "1.900+",
+                      "deskripsi": "Pelanggan puas",
+                      "efek": { "kacaBuram": true } },
+                    { "jenis": "tombol", "teks": "Lihat Katalog" }
+                  ] },
+                { "jenis": "hero", "nama": "Hero Lama" }
+            ]
+        }"##;
+        for html in [render(json), ekspor(json)] {
+            assert!(html.contains("url('https://contoh.id/tanaman.jpg')"));
+            assert!(html.contains("backdrop-filter:blur(14px)"));
+            assert!(html.contains("1.900+"));
+            assert!(html.contains("Lihat Katalog"));
+            assert!(html.contains("Hero Lama"));
+        }
+        // Penanda sunting item hero hanya di editor.
+        assert!(render(json).contains("data-rw-edit=\"0.isi.0.judul\""));
+        assert!(!ekspor(json).contains("data-rw-edit"));
     }
 }

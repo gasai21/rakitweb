@@ -66,6 +66,13 @@ export interface BlokHero extends BlokDasar {
   label?: string;
   /** URL gambar kanan; terisi = varian dua sisi (teks kiri, foto kanan). */
   gambar?: string;
+  /**
+   * Item di dalam hero (kartu statistik, tombol, kartu kecil, teks):
+   * dirender sebagai baris fleksibel di bawah tombol hero, di atas
+   * latar hero (foto penuh/gradasi/warna dari `background`).
+   * Kosong = hero klasik, dokumen lama tetap jalan.
+   */
+  isi?: Blok[];
 }
 
 /** Bilah navigasi atas: logo teks + daftar menu. */

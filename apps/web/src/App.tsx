@@ -130,14 +130,16 @@ const BLOK_AWAL: BlokEditor[] = [
     gaya: "judul",
     background: { jenis: "warna", warna: "#7C3AED" },
   }),
-  bungkus({ jenis: "teks", isi: "— Layanan Saya —" }),
+  bungkus({ jenis: "teks", isi: "— Layanan Saya —", background: { jenis: "warna", warna: "#FAF7FF" } }),
   bungkus({
     jenis: "teks",
     isi: "Solusi untuk Kebutuhan Digital Anda",
     gaya: "judul",
+    background: { jenis: "warna", warna: "#FAF7FF" },
   }),
   bungkus({
     jenis: "baris",
+    background: { jenis: "warna", warna: "#FAF7FF" },
     kolom: [
       {
         lebar: 52,
@@ -165,28 +167,32 @@ const BLOK_AWAL: BlokEditor[] = [
       },
     ],
   }),
-  bungkus({ jenis: "teks", isi: "— Portofolio Saya —" }),
+  bungkus({ jenis: "teks", isi: "— Portofolio Saya —", background: { jenis: "warna", warna: "#FFFFFF" } }),
   bungkus({
     jenis: "teks",
     isi: "Proyek Terbaru yang Sudah Live",
     gaya: "judul",
+    background: { jenis: "warna", warna: "#FFFFFF" },
   }),
   bungkus({
     jenis: "baris",
+    background: { jenis: "warna", warna: "#FFFFFF" },
     kolom: [
       { lebar: 1, blok: [{ jenis: "proyek", judul: "RakitWeb", deskripsi: "Website builder drag-and-drop di browser, ditenagai WebAssembly — proyek yang sedang Anda gunakan ini.", gambar: foto("photo-1460925895917-afdab827c52f"), tautan: "https://rakitweb.pages.dev" }] },
       { lebar: 1, blok: [{ jenis: "proyek", judul: "Catat Pengeluaran", deskripsi: "Aplikasi pencatat pengeluaran harian dengan desain tujuh layar yang sederhana dan jelas.", gambar: foto("photo-1551650975-87deedd944c3"), tautan: "#" }] },
       { lebar: 1, blok: [{ jenis: "proyek", judul: "Pengingat Obat & Vitamin", deskripsi: "Pengingat jadwal minum obat dengan alarm berdering agar tidak terlewat.", gambar: foto("photo-1522542550221-31fd19575a2d"), tautan: "#" }] },
     ],
   }),
-  bungkus({ jenis: "teks", isi: "— Tentang Saya —" }),
+  bungkus({ jenis: "teks", isi: "— Tentang Saya —", background: { jenis: "warna", warna: "#F5F0FF" } }),
   bungkus({
     jenis: "teks",
     isi: "Siapa di Balik Karya Ini?",
     gaya: "judul",
+    background: { jenis: "warna", warna: "#F5F0FF" },
   }),
   bungkus({
     jenis: "baris",
+    background: { jenis: "warna", warna: "#F5F0FF" },
     kolom: [
       {
         lebar: 45,
@@ -218,14 +224,16 @@ const BLOK_AWAL: BlokEditor[] = [
       },
     ],
   }),
-  bungkus({ jenis: "teks", isi: "— Prinsip Kerja —" }),
+  bungkus({ jenis: "teks", isi: "— Prinsip Kerja —", background: { jenis: "warna", warna: "#FFFFFF" } }),
   bungkus({
     jenis: "teks",
     isi: "Cara Saya Bekerja",
     gaya: "judul",
+    background: { jenis: "warna", warna: "#FFFFFF" },
   }),
   bungkus({
     jenis: "baris",
+    background: { jenis: "warna", warna: "#FFFFFF" },
     kolom: [
       { lebar: 1, blok: [{ jenis: "proyek", judul: "Rapi & Jelas", deskripsi: "Struktur kode dan tampilan disusun agar mudah dibaca, dirawat, dan dikembangkan." }] },
       { lebar: 1, blok: [{ jenis: "proyek", judul: "Terukur", deskripsi: "Keputusan teknis diambil berdasarkan kebutuhan nyata dan hasil pengujian, bukan tebakan." }] },
@@ -395,6 +403,18 @@ const DAFTAR_TEMA: PilihanTema[] = [
       warnaLatar: "#F7FAF3",
       warnaTeks: "#1F2D1F",
       warnaAksen: "#8BC34A",
+      font: "Plus Jakarta Sans",
+      fontJudul: "Georgia",
+    },
+  },
+  {
+    id: "sage",
+    nama: "Hijau Sage",
+    tema: {
+      warnaUtama: "#3E7C4F",
+      warnaLatar: "#FBFAF5",
+      warnaTeks: "#22392A",
+      warnaAksen: "#8FB996",
       font: "Plus Jakarta Sans",
       fontJudul: "Georgia",
     },
@@ -808,8 +828,124 @@ const DAFTAR_TEMPLATE: Template[] = [
         background: { jenis: "warna", warna: "#1E4634" },
       },
     ],
+  },  {
+    id: "toko-tanaman",
+    nama: "Toko Tanaman",
+    deskripsi:
+      "Hero foto penuh dengan statistik kaca, keunggulan, kategori, grid produk tanaman, promo bundle, testimoni, blog, footer hijau hutan.",
+    unggulan: true,
+    temaId: "sage",
+    blok: [
+      {
+        jenis: "navbar",
+        logo: "🌿 Daunara",
+        menu: ["Beranda", "Belanja", "Perawatan", "Tentang", "Kontak"],
+      },
+      {
+        jenis: "hero",
+        label: "Tanaman Hias Pilihan",
+        nama: "Tanaman Indoor untuk Setiap Sudut Rumah",
+        peran:
+          "Tanaman sehat dari greenhouse lokal, dikirim dengan kemasan aman dan panduan perawatan di setiap pesanan.",
+        tombol: "Belanja Sekarang",
+        background: {
+          jenis: "gambar",
+          sumber: foto("photo-1463320726281-696a485928c7", 1600),
+          lapisan: "gelap",
+        },
+        isi: [
+          { jenis: "proyek", judul: "1.900+", deskripsi: "Pelanggan puas", efek: { kacaBuram: true } },
+          { jenis: "proyek", judul: "8.000+", deskripsi: "Pilihan tanaman", efek: { kacaBuram: true } },
+          { jenis: "proyek", judul: "520+", deskripsi: "Mitra greenhouse lokal", efek: { kacaBuram: true } },
+          { jenis: "proyek", judul: "4,9/5", deskripsi: "Rating pelanggan", efek: { kacaBuram: true } },
+        ],
+      },
+      { jenis: "teks", isi: "Kenapa Belanja di Daunara?", gaya: "judul" },
+      {
+        jenis: "baris",
+        kolom: [
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "Pengiriman Cepat", deskripsi: "Pesanan dikemas di hari yang sama dan tiba dalam kondisi segar." }] },
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "Dukungan 24/7", deskripsi: "Tim kami siap membantu soal perawatan dan kendala pengiriman." }] },
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "Pengembalian Mudah", deskripsi: "Tanaman tiba rusak? Ganti baru atau dana kembali, tanpa ribet." }] },
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "Pembayaran Aman", deskripsi: "Transfer, e-wallet, dan kartu kredit dengan enkripsi penuh." }] },
+        ],
+      },
+      { jenis: "teks", isi: "Belanja per Kategori", gaya: "judul" },
+      {
+        jenis: "baris",
+        kolom: [
+          { lebar: 1, blok: [{ jenis: "banner", gambar: foto("photo-1485955900006-10f4d324d411", 1200), judul: "Tanaman Indoor", teks: "Mudah dirawat, cocok untuk pemula dan ruang minim cahaya.", tombol: "Jelajahi", tautan: "#" }] },
+          { lebar: 1, blok: [{ jenis: "banner", gambar: foto("photo-1416879595882-3373a0480b5b", 1200), judul: "Tanaman Outdoor", teks: "Siap taman: tahan matahari dan hujan sepanjang musim.", tombol: "Jelajahi", tautan: "#" }] },
+        ],
+      },
+      { jenis: "teks", isi: "Tanaman Favorit Kami", gaya: "judul" },
+      {
+        jenis: "baris",
+        kolom: [
+          { lebar: 1, blok: [{ jenis: "produk", gambar: foto("photo-1509423350716-97f9360b4e09"), nama: "Monstera Deliciosa", harga: "Rp189.000", tautan: "#" }] },
+          { lebar: 1, blok: [{ jenis: "produk", gambar: foto("photo-1598880940080-ff9a29891b85"), nama: "Lidah Mertua", harga: "Rp79.000", tautan: "#" }] },
+          { lebar: 1, blok: [{ jenis: "produk", gambar: foto("photo-1466781783364-36c955e42a7f"), nama: "Fiddle Leaf Fig", harga: "Rp249.000", tautan: "#" }] },
+          { lebar: 1, blok: [{ jenis: "produk", gambar: foto("photo-1591857177580-dc82b9ac4e1e"), nama: "Peace Lily", harga: "Rp99.000", tautan: "#" }] },
+        ],
+      },
+      {
+        jenis: "baris",
+        kolom: [
+          { lebar: 1, blok: [{ jenis: "produk", gambar: foto("photo-1614594975525-e45190c55d0b"), nama: "Sirih Gading", harga: "Rp59.000", tautan: "#" }] },
+          { lebar: 1, blok: [{ jenis: "produk", gambar: foto("photo-1611211232932-da3113c5b960"), nama: "ZZ Plant", harga: "Rp129.000", tautan: "#" }] },
+          { lebar: 1, blok: [{ jenis: "produk", gambar: foto("photo-1521334884684-d80222895322"), nama: "Karet Kebo", harga: "Rp149.000", tautan: "#" }] },
+          { lebar: 1, blok: [{ jenis: "produk", gambar: foto("photo-1470058869958-2a77ade41c02"), nama: "Bird of Paradise", harga: "Rp299.000", tautan: "#" }] },
+        ],
+      },
+      {
+        jenis: "banner",
+        gambar: foto("photo-1520412099551-62b6bafeb5bb", 1600),
+        judul: "Diskon 15% untuk Paket Bundle",
+        teks: "Rakit paket tanaman impianmu: pilih tiga tanaman atau lebih dan hemat lebih banyak.",
+        tombol: "Buat Bundle Saya",
+        tautan: "#",
+      },
+      { jenis: "teks", isi: "Kata Pelanggan Kami", gaya: "judul" },
+      {
+        jenis: "baris",
+        kolom: [
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "★★★★★ — Sarah M.", deskripsi: "Monsteranya tiba sehat dan segar, daunnya lebih besar dari foto. Pasti pesan lagi." }] },
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "★★★★★ — Emily R.", deskripsi: "Kemasan rapi, ada kartu panduan perawatan. Tanaman pertamaku dan langsung jatuh cinta." }] },
+        ],
+      },
+      {
+        jenis: "banner",
+        gambar: foto("photo-1518531933037-91b2f5f229cc", 1600),
+        judul: "Hadirkan Hijau ke Rumahmu",
+        teks: "Berlangganan kabar tanaman baru dan tips perawatan setiap minggu.",
+        tombol: "Berlangganan",
+        tautan: "#",
+      },
+      { jenis: "teks", isi: "Dari Blog Kami", gaya: "judul" },
+      {
+        jenis: "baris",
+        kolom: [
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "Merawat Monstera agar Daunnya Terbelah", deskripsi: "Cahaya, penyiraman, dan tiang rambat yang tepat.", gambar: foto("photo-1459156212016-c812468e2115") }] },
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "5 Tanaman untuk Pemula", deskripsi: "Pilihan yang memaafkan lupa siram dan minim cahaya.", gambar: foto("photo-1584589167171-541ce45f1eea") }] },
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "Jadwal Siram yang Benar", deskripsi: "Kenali tanda tanah kering sebelum menyiram lagi.", gambar: foto("photo-1545241047-6083a3684587") }] },
+          { lebar: 1, blok: [{ jenis: "proyek", judul: "Dekorasi Ruangan dengan Tanaman", deskripsi: "Sudut baca dan meja kerja yang terasa hidup.", gambar: foto("photo-1497250681960-ef046c08a56e") }] },
+        ],
+      },
+      {
+        jenis: "footer-kolom",
+        kolom: [
+          { judul: "Daunara", isi: ["Toko tanaman hias lokal — sehat, segar, dan siap menghijaukan rumahmu."] },
+          { judul: "Belanja", isi: ["Tanaman Indoor", "Tanaman Outdoor", "Pot & Media Tanam", "Bundle"] },
+          { judul: "Bantuan", isi: ["Pengiriman", "Pengembalian", "Panduan Perawatan", "Hubungi Kami"] },
+          { judul: "Kontak", isi: ["halo@daunara.id", "WhatsApp", "Instagram"] },
+        ],
+        teksBawah: "© 2026 Daunara — dibuat dengan RakitWeb",
+        background: { jenis: "warna", warna: "#234434" },
+      },
+    ],
   },
 ];
+
 
 
 /** Satu proyek tersimpan di perangkat pengguna. */
@@ -963,7 +1099,9 @@ function blokCadanganValid(data: unknown): data is Blok {
     case "hero":
       return typeof b.nama === "string" && teksAtauKosong(b.peran) &&
         teksAtauKosong(b.tombol) && teksAtauKosong(b.label) &&
-        teksAtauKosong(b.gambar);
+        teksAtauKosong(b.gambar) &&
+        (b.isi === undefined ||
+          (Array.isArray(b.isi) && b.isi.every(blokCadanganValid)));
     case "navbar":
       return typeof b.logo === "string" && Array.isArray(b.menu) &&
         b.menu.every((m) => typeof m === "string");
@@ -2160,14 +2298,14 @@ export default function App() {
   if (modePratinjau) {
     return (
       <div className="flex h-screen flex-col bg-slate-200">
-        <header className="flex shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-3 py-2.5 md:gap-4 md:px-4">
+        <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-3 py-2.5 md:gap-4 md:px-4">
           <button
             onClick={() => setModePratinjau(false)}
             className="rounded-full border border-slate-200 px-3 py-1 text-sm font-medium text-slate-600 transition hover:border-[#6366F1] hover:text-[#6366F1]"
           >
             ← Kembali ke Editor
           </button>
-          <span className="text-sm font-semibold text-slate-700">
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-700 md:flex-none">
             Pratinjau — {proyekAktif.nama}
           </span>
           <div className="mx-auto hidden rounded-full bg-slate-100 p-1 text-sm md:flex">
@@ -2269,7 +2407,7 @@ export default function App() {
     <div className="flex h-dvh flex-col overflow-hidden bg-slate-100">
       {modalKonfirmasi}
       {/* ── Toolbar atas ─────────────────────────────────────────── */}
-      <header className="relative flex shrink-0 items-center gap-1.5 border-b border-slate-200 bg-white px-2 py-2 md:gap-4 md:px-4 md:py-2.5">
+      <header className="relative flex shrink-0 flex-wrap items-center gap-1.5 border-b border-slate-200 bg-white px-2 py-2 md:gap-x-4 md:gap-y-2 md:px-4 md:py-2.5">
         <button
           onClick={() => setPanelKiriTerbuka(true)}
           aria-label="Buka panel blok"
@@ -2859,7 +2997,7 @@ function KepalaNavigasi({
   onBuatBaru: () => void;
 }) {
   return (
-    <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-slate-200 bg-white px-4 py-3 sm:flex-nowrap sm:gap-4 sm:px-6">
+    <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-slate-200 bg-white px-4 py-3 sm:gap-4 sm:px-6">
       <div className="flex items-baseline gap-2">
         <span className="text-xl font-extrabold text-[#6366F1] sm:text-2xl">
           RakitWeb
@@ -3126,7 +3264,7 @@ function GaleriTemplate({
         {/* Satu baris ringkas di HP: kembali, nama template, toggle
             ukuran. Tombol Pakai Template menempel di bawah layar
             pada HP; di desktop tetap di baris ini. */}
-        <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-slate-200 bg-white px-3 py-2 sm:flex-wrap sm:gap-3 sm:px-4 sm:py-2.5">
+        <header className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-3 py-2 sm:gap-3 sm:px-4 sm:py-2.5">
           <button
             onClick={() => setPratinjau(null)}
             title="Kembali ke Galeri"
@@ -3548,6 +3686,37 @@ function IsianGambar({
   );
 }
 
+/** Sakelar efek kaca (glassmorphism) untuk kartu/teks di atas foto. */
+function SakelarKaca({
+  blok,
+  onUbah,
+}: {
+  blok: Blok;
+  onUbah: (blok: Blok) => void;
+}) {
+  return (
+    <label className="mb-3 flex items-center justify-between gap-3">
+      <span className="text-sm font-medium text-slate-600">
+        Efek Kaca
+        <span className="block text-[11px] font-normal text-slate-400">
+          Kartu tembus pandang blur, untuk di atas foto
+        </span>
+      </span>
+      <input
+        type="checkbox"
+        className="h-5 w-5 shrink-0 accent-[#6366F1]"
+        checked={blok.efek?.kacaBuram ?? false}
+        onChange={(e) =>
+          onUbah({
+            ...blok,
+            efek: { ...blok.efek, kacaBuram: e.target.checked },
+          })
+        }
+      />
+    </label>
+  );
+}
+
 function PanelPengaturan({
   blok,
   onUbah,
@@ -3617,6 +3786,90 @@ function PanelPengaturan({
             nilai={blok.gambar ?? ""}
             onUbah={(nilaiBaru) => onUbah({ ...blok, gambar: nilaiBaru })}
           />
+          <IsianGambar
+            label="URL foto latar penuh (kosongkan untuk warna/gradasi)"
+            nilai={blok.background?.jenis === "gambar" ? blok.background.sumber : ""}
+            onUbah={(nilaiBaru) =>
+              onUbah({
+                ...blok,
+                background: nilaiBaru
+                  ? { jenis: "gambar", sumber: nilaiBaru, lapisan: "gelap" }
+                  : undefined,
+              })
+            }
+          />
+          {blok.background?.jenis === "gambar" && (
+            <KolomIsian label="Lapisan di atas foto latar">
+              <select
+                className={KELAS_ISIAN}
+                value={blok.background.lapisan ?? "gelap"}
+                onChange={(e) =>
+                  blok.background?.jenis === "gambar" &&
+                  onUbah({
+                    ...blok,
+                    background: {
+                      ...blok.background,
+                      lapisan: e.target.value as "gelap" | "terang",
+                    },
+                  })
+                }
+              >
+                <option value="gelap">Gelap (teks putih terbaca)</option>
+                <option value="terang">Terang (teks gelap terbaca)</option>
+              </select>
+            </KolomIsian>
+          )}
+          <div className="mt-4 border-t border-slate-100 pt-3">
+            <p className="mb-1 text-sm font-medium text-slate-600">
+              Item di dalam Hero
+            </p>
+            <p className="mb-2 text-[11px] leading-snug text-slate-400">
+              Kartu statistik, tombol, atau kartu kecil di bawah tombol
+              hero — aktifkan Efek Kaca pada kartu agar tembus pandang
+              di atas foto latar.
+            </p>
+            {(blok.isi ?? []).map((anak, j) => (
+              <PengaturanBlokAnak
+                key={j}
+                blok={anak}
+                pertama={j === 0}
+                terakhir={j === (blok.isi ?? []).length - 1}
+                onUbah={(baru) =>
+                  onUbah({
+                    ...blok,
+                    isi: (blok.isi ?? []).map((b, k) => (k === j ? baru : b)),
+                  })
+                }
+                onGeser={(arah) => {
+                  const salin = [...(blok.isi ?? [])];
+                  const tujuan = j + arah;
+                  if (tujuan < 0 || tujuan >= salin.length) return;
+                  [salin[j], salin[tujuan]] = [salin[tujuan], salin[j]];
+                  onUbah({ ...blok, isi: salin });
+                }}
+                onHapus={() =>
+                  onUbah({
+                    ...blok,
+                    isi: (blok.isi ?? []).filter((_, k) => k !== j),
+                  })
+                }
+              />
+            ))}
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {JENIS_ANAK.map(({ jenis, label }) => (
+                <button
+                  key={jenis}
+                  onClick={() =>
+                    onUbah({ ...blok, isi: [...(blok.isi ?? []), blokBaru(jenis)] })
+                  }
+                  title={`Tambah item ${label.slice(2)} ke dalam Hero`}
+                  className="rounded-full border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:border-[#6366F1] hover:bg-indigo-50 hover:text-[#6366F1]"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
         </>
       )}
 
@@ -3905,6 +4158,14 @@ function PanelPengaturan({
           onUbah={onUbah}
           onMintaKonfirmasi={onMintaKonfirmasi}
         />
+      )}
+
+      {(blok.jenis === "proyek" ||
+        blok.jenis === "produk" ||
+        blok.jenis === "teks") && (
+        <div className="mt-5 border-t border-slate-100 pt-4">
+          <SakelarKaca blok={blok} onUbah={onUbah} />
+        </div>
       )}
 
       {/* Background */}
@@ -4473,6 +4734,10 @@ function PengaturanBlokAnak({
           </KolomIsian>
         </>
       )}
+
+      {(blok.jenis === "proyek" ||
+        blok.jenis === "produk" ||
+        blok.jenis === "teks") && <SakelarKaca blok={blok} onUbah={onUbah} />}
 
       {blok.jenis !== "teks" &&
         blok.jenis !== "gambar" &&

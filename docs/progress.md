@@ -1063,3 +1063,49 @@ Verifikasi: tes mesin Rust dan build aplikasi dijalankan pada
 perubahan ini; URL foto contoh awal terverifikasi merespons 200.
 Tampilan pada HP sungguhan diverifikasi pada tahap rilis berikutnya
 oleh pemilik proyek.
+
+## Section selebar penuh menyatu tema
+
+**16 Desember 2026.** Blok berlatar pada tingkat atas halaman
+(hero, teks dan judul section, baris, gambar, tombol, banner)
+kini dirender sebagai pita selebar penuh halaman dengan padding
+vertikal yang mengikuti lebar wadah, menggantikan bingkai kartu
+kecil dengan margin dan sudut membulat yang membuat section
+terasa terpisah dari tema halaman. Blok yang sama di dalam kolom
+mempertahankan bingkai kartunya. Footer tidak lagi menyisakan
+celah latar halaman di atasnya. Contoh awal memperoleh latar
+section yang bergantian antara putih dan ungu sangat muda secara
+menyambung dari label, judul, sampai isi section, dengan strip
+layanan dan banner ajakan ungu penuh.
+
+Verifikasi: tes mesin Rust termasuk tes regresi section selebar
+penuh, `wasm-pack build`, dan `npm run build` dijalankan pada
+perubahan ini. Tampilan pada HP sungguhan diverifikasi pada tahap
+rilis berikutnya oleh pemilik proyek.
+
+## Tema Hijau Sage, Hero wadah, efek kaca, dan template Toko Tanaman
+
+**16 Desember 2026.** Tema baru "Hijau Sage" ditambahkan: hijau
+sage lembut dan hijau hutan dengan latar krem terang serta judul
+serif. Blok Hero kini berfungsi sebagai wadah fleksibel: latarnya
+dapat berupa foto penuh, gradasi, atau warna, dan item seperti
+kartu statistik, tombol, kartu kecil, serta teks dapat dimasukkan
+ke dalamnya melalui panel pengaturan dan disunting langsung pada
+pratinjau. Dokumen Hero lama tanpa item tetap dirender seperti
+sebelumnya. Efek Kaca (glassmorphism: permukaan tembus pandang
+dengan blur latar dan border tipis) tersedia untuk Kartu, Kartu
+Produk, dan Teks, termasuk item di dalam Hero, dengan hasil yang
+sama pada pratinjau dan file ekspor. Template baru "Toko Tanaman"
+memakai tema ini: navbar, hero foto penuh dengan empat statistik
+kaca, keunggulan layanan, kategori, grid delapan kartu produk,
+promo bundle, testimoni, banner langganan, kartu artikel, dan
+footer kolom hijau hutan; foto template terverifikasi merespons
+200. Header editor, pratinjau, galeri, dan dashboard kini membungkus
+tombol ke baris berikutnya pada lebar sempit, termasuk saat ponsel
+memakai tampilan desktop, sehingga tombol header tidak terpotong
+di tepi kanan.
+
+Verifikasi: tes mesin Rust 23/23 lulus termasuk tes Hero wadah dan
+efek kaca, `wasm-pack build` dan `npm run build` berhasil.
+Tampilan pada HP sungguhan diverifikasi pada tahap rilis
+berikutnya oleh pemilik proyek.
