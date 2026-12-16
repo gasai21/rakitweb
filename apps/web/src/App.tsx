@@ -99,66 +99,157 @@ function bungkus(blok: Blok): BlokEditor {
 }
 
 /** Halaman contoh awal (proyek default dashboard untuk pengguna
- * baru dan atur ulang): portofolio profesional setara template
- * galeri — navbar, hero dua sisi berfoto, keahlian, grid proyek
- * bergambar, banner kontak, footer kolom. Foto memakai aset
- * template yang sudah terverifikasi. Proyek tersimpan pengguna
- * lama tidak ditimpa oleh contoh ini. */
+ * baru dan atur ulang): portofolio terang ungu-putih mengikuti
+ * referensi pilihan pemilik proyek — navbar putih, hero dua sisi
+ * berfoto dengan label keahlian, strip layanan ungu, kartu layanan
+ * berdampingan gambar dashboard, grid portofolio bergambar, bagian
+ * tentang dengan statistik faktual, prinsip kerja, banner CTA
+ * ungu, dan footer kolom terang. Foto memakai aset template yang
+ * sudah terverifikasi. Proyek tersimpan pengguna lama tidak
+ * ditimpa oleh contoh ini. */
 const BLOK_AWAL: BlokEditor[] = [
   bungkus({
     jenis: "navbar",
-    logo: "Xenoo",
-    menu: ["Beranda", "Keahlian", "Proyek", "Kontak"],
+    logo: "◆ Xenoo",
+    menu: ["Beranda", "Layanan", "Portofolio", "Tentang", "Kontak"],
+    background: { jenis: "warna", warna: "#FFFFFF" },
   }),
   bungkus({
     jenis: "hero",
-    label: "IT Developer",
-    nama: "Halo, saya Gagah Alfiandi Pulungan",
+    label: "✦ Selamat datang di portofolio saya",
+    nama: "Saya Gagah Alfiandi Pulungan, IT Developer",
     peran:
-      "IT Developer yang membangun aplikasi web dan mobile yang cepat, rapi, dan mudah dikembangkan — halaman ini sendiri disusun dari blok RakitWeb dan dirender mesin Rust WebAssembly.",
-    tombol: "Lihat Proyek",
+      "Saya membangun aplikasi web, mobile, dan dashboard yang modern, cepat, dan membantu usaha bertumbuh. Halaman ini sendiri disusun dari blok RakitWeb dan dirender mesin Rust WebAssembly.",
+    tombol: "Lihat Portofolio →",
     gambar: foto("photo-1498050108023-c5249f4df085", 1200),
-    background: { jenis: "warna", warna: "#EEF2FF" },
+    background: { jenis: "gradasi", dari: "#F5F0FF", ke: "#FFFFFF" },
   }),
-  bungkus({ jenis: "teks", isi: "Keahlian Utama", gaya: "judul" }),
   bungkus({
     jenis: "teks",
-    isi: "Pengalaman lintas lapisan aplikasi, dari antarmuka pengguna hingga API dan basis data.",
+    isi: "✦  Pengembangan Web   ✦  Aplikasi Mobile   ✦  Dashboard   ✦  API & Basis Data",
+    gaya: "judul",
+    background: { jenis: "warna", warna: "#7C3AED" },
+  }),
+  bungkus({ jenis: "teks", isi: "— Layanan Saya —" }),
+  bungkus({
+    jenis: "teks",
+    isi: "Solusi untuk Kebutuhan Digital Anda",
+    gaya: "judul",
   }),
   bungkus({
     jenis: "baris",
     kolom: [
-      { lebar: 1, blok: [{ jenis: "proyek", judul: "Pengembangan Web", deskripsi: "React, TypeScript, dan Tailwind CSS untuk antarmuka yang cepat dan responsif di semua layar." }] },
-      { lebar: 1, blok: [{ jenis: "proyek", judul: "Aplikasi Mobile", deskripsi: "React Native dan Kotlin untuk aplikasi Android dan iOS dari satu basis kode." }] },
-      { lebar: 1, blok: [{ jenis: "proyek", judul: "API & Basis Data", deskripsi: "Perancangan API yang aman dan terdokumentasi, dengan basis data yang tertata rapi." }] },
+      {
+        lebar: 52,
+        blok: [
+          { jenis: "proyek", judul: "Pengembangan Web", deskripsi: "Antarmuka React dan TypeScript yang cepat, responsif, dan rapi di semua layar." },
+          { jenis: "proyek", judul: "Aplikasi Mobile", deskripsi: "Aplikasi Android dan iOS dari satu basis kode dengan pengalaman yang konsisten." },
+          { jenis: "proyek", judul: "Dashboard & Produk Digital", deskripsi: "Dashboard operasional dan produk digital yang mudah dipahami penggunanya." },
+          { jenis: "proyek", judul: "API & Basis Data", deskripsi: "API yang aman dan terdokumentasi, dengan basis data yang tertata rapi." },
+        ],
+      },
+      {
+        lebar: 48,
+        blok: [
+          {
+            jenis: "gambar",
+            sumber: foto("photo-1551288049-bebda4e38f71", 1200),
+            keterangan: "Dashboard analitik sebagai contoh hasil kerja",
+            ukuran: "penuh",
+          },
+          {
+            jenis: "teks",
+            isi: "Setiap proyek dikerjakan dengan fokus pada kejelasan, kecepatan, dan kemudahan pengembangan berikutnya.",
+          },
+        ],
+      },
     ],
   }),
-  bungkus({ jenis: "teks", isi: "Proyek Pilihan", gaya: "judul" }),
+  bungkus({ jenis: "teks", isi: "— Portofolio Saya —" }),
+  bungkus({
+    jenis: "teks",
+    isi: "Proyek Terbaru yang Sudah Live",
+    gaya: "judul",
+  }),
   bungkus({
     jenis: "baris",
     kolom: [
-      { lebar: 1, blok: [{ jenis: "proyek", judul: "RakitWeb", deskripsi: "Website builder drag-and-drop di browser, ditenagai WebAssembly — proyek yang sedang Anda gunakan ini.", gambar: foto("photo-1551288049-bebda4e38f71"), tautan: "https://rakitweb.pages.dev" }] },
+      { lebar: 1, blok: [{ jenis: "proyek", judul: "RakitWeb", deskripsi: "Website builder drag-and-drop di browser, ditenagai WebAssembly — proyek yang sedang Anda gunakan ini.", gambar: foto("photo-1460925895917-afdab827c52f"), tautan: "https://rakitweb.pages.dev" }] },
       { lebar: 1, blok: [{ jenis: "proyek", judul: "Catat Pengeluaran", deskripsi: "Aplikasi pencatat pengeluaran harian dengan desain tujuh layar yang sederhana dan jelas.", gambar: foto("photo-1551650975-87deedd944c3"), tautan: "#" }] },
       { lebar: 1, blok: [{ jenis: "proyek", judul: "Pengingat Obat & Vitamin", deskripsi: "Pengingat jadwal minum obat dengan alarm berdering agar tidak terlewat.", gambar: foto("photo-1522542550221-31fd19575a2d"), tautan: "#" }] },
     ],
   }),
+  bungkus({ jenis: "teks", isi: "— Tentang Saya —" }),
+  bungkus({
+    jenis: "teks",
+    isi: "Siapa di Balik Karya Ini?",
+    gaya: "judul",
+  }),
+  bungkus({
+    jenis: "baris",
+    kolom: [
+      {
+        lebar: 45,
+        blok: [
+          {
+            jenis: "gambar",
+            sumber: foto("photo-1521737604893-d14cc237f11d", 1200),
+            keterangan: "Suasana kerja kolaboratif dalam pengembangan produk",
+            ukuran: "penuh",
+          },
+        ],
+      },
+      {
+        lebar: 55,
+        blok: [
+          {
+            jenis: "teks",
+            isi: "Saya Gagah Alfiandi Pulungan (Xenoo), IT Developer berbasis di Indonesia. Saya senang mengubah ide menjadi produk yang benar-benar bisa dipakai: mulai dari website builder di browser, aplikasi pencatat pengeluaran, sampai pengingat obat dengan alarm.",
+          },
+          {
+            jenis: "baris",
+            kolom: [
+              { lebar: 1, blok: [{ jenis: "proyek", judul: "3", deskripsi: "Proyek pilihan pada halaman ini" }] },
+              { lebar: 1, blok: [{ jenis: "proyek", judul: "5", deskripsi: "Template profesional di RakitWeb" }] },
+              { lebar: 1, blok: [{ jenis: "proyek", judul: "7", deskripsi: "Layar desain aplikasi Catat Pengeluaran" }] },
+            ],
+          },
+        ],
+      },
+    ],
+  }),
+  bungkus({ jenis: "teks", isi: "— Prinsip Kerja —" }),
+  bungkus({
+    jenis: "teks",
+    isi: "Cara Saya Bekerja",
+    gaya: "judul",
+  }),
+  bungkus({
+    jenis: "baris",
+    kolom: [
+      { lebar: 1, blok: [{ jenis: "proyek", judul: "Rapi & Jelas", deskripsi: "Struktur kode dan tampilan disusun agar mudah dibaca, dirawat, dan dikembangkan." }] },
+      { lebar: 1, blok: [{ jenis: "proyek", judul: "Terukur", deskripsi: "Keputusan teknis diambil berdasarkan kebutuhan nyata dan hasil pengujian, bukan tebakan." }] },
+      { lebar: 1, blok: [{ jenis: "proyek", judul: "Fokus Pengguna", deskripsi: "Produk diuji dari sudut pandang pengguna pertama kali, termasuk pada layar ponsel." }] },
+    ],
+  }),
   bungkus({
     jenis: "banner",
-    gambar: foto("photo-1517180102446-f3ece451e9d8", 1200),
-    judul: "Punya proyek yang ingin dibangun?",
-    teks: "Ceritakan kebutuhan Anda, saya bantu wujudkan menjadi produk yang siap digunakan.",
-    tombol: "Hubungi Saya",
+    judul: "Mari Bekerja Sama",
+    teks: "Punya ide atau proyek yang ingin dibangun? Ceritakan kebutuhan Anda, saya bantu wujudkan menjadi produk yang siap digunakan.",
+    tombol: "Hubungi Saya →",
     tautan: "mailto:gagahalfiandi3@gmail.com",
+    background: { jenis: "gradasi", dari: "#7C3AED", ke: "#9333EA" },
   }),
   bungkus({
     jenis: "footer-kolom",
     kolom: [
-      { judul: "Tentang", isi: ["Gagah Alfiandi Pulungan (Xenoo) — IT Developer berbasis di Indonesia."] },
-      { judul: "Navigasi", isi: ["Beranda", "Keahlian", "Proyek", "Kontak"] },
-      { judul: "Kontak", isi: ["gagahalfiandi3@gmail.com", "GitHub", "LinkedIn"] },
+      { judul: "◆ Xenoo", isi: ["IT Developer yang membangun produk web dan mobile yang cepat, rapi, dan mudah dikembangkan."] },
+      { judul: "Tautan Cepat", isi: ["Beranda", "Layanan", "Portofolio", "Tentang", "Kontak"] },
+      { judul: "Layanan", isi: ["Pengembangan Web", "Aplikasi Mobile", "Dashboard", "API & Basis Data"] },
+      { judul: "Kontak", isi: ["gagahalfiandi3@gmail.com", "Indonesia", "GitHub · LinkedIn"] },
     ],
     teksBawah: "© 2026 Gagah Alfiandi Pulungan — dibuat dengan RakitWeb",
-    background: { jenis: "warna", warna: "#1E1B4B" },
+    background: { jenis: "warna", warna: "#FAF7FF" },
   }),
 ];
 
@@ -259,6 +350,17 @@ const DAFTAR_TEMA: PilihanTema[] = [
       warnaUtama: "#6366F1",
       warnaLatar: "#EEF2FF",
       warnaTeks: "#111827",
+      warnaAksen: "#F59E0B",
+      font: "Plus Jakarta Sans",
+    },
+  },
+  {
+    id: "ungu",
+    nama: "Ungu Terang",
+    tema: {
+      warnaUtama: "#7C3AED",
+      warnaLatar: "#FFFFFF",
+      warnaTeks: "#1F1633",
       warnaAksen: "#F59E0B",
       font: "Plus Jakarta Sans",
     },
@@ -983,7 +1085,7 @@ function muatProyekSemua(): Proyek[] {
       {
         id: "portofolio-xenoo",
         nama: "Portofolio Xenoo",
-        temaId: "indigo",
+        temaId: "ungu",
         diubah: Date.now(),
         blok: blokLama.length > 0
           ? blokLama
@@ -995,7 +1097,7 @@ function muatProyekSemua(): Proyek[] {
       {
         id: "portofolio-xenoo",
         nama: "Portofolio Xenoo",
-        temaId: "indigo",
+        temaId: "ungu",
         diubah: Date.now(),
         blok: BLOK_AWAL.map((b) => structuredClone(b.blok)),
       },
@@ -1498,7 +1600,7 @@ export default function App() {
     setKonfirmasi({
       judul: "Atur ulang ke contoh awal?",
       pesan:
-        "Susunan blok saat ini akan diganti dengan contoh awal. " +
+        "Susunan blok dan tema saat ini akan diganti dengan contoh awal. " +
         "Tindakan ini dapat dibatalkan dengan Undo (Ctrl+Z).",
       labelYa: "Ya, Atur Ulang",
       onYa: () => {
@@ -1506,6 +1608,7 @@ export default function App() {
           bungkus(structuredClone(b.blok)),
         );
         setDaftarBlok(segar);
+        aturTema("ungu");
         setIdTerpilih(segar[0]?.id ?? null);
       },
     });

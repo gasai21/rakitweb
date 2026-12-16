@@ -1044,3 +1044,22 @@ Verifikasi: tes mesin Rust 21/21 lulus; `wasm-pack build` dan
 `npm run build` berhasil; kelima URL foto contoh awal
 terverifikasi merespons 200. Tampilan pada HP sungguhan
 diverifikasi pada tahap rilis berikutnya oleh pemilik proyek.
+
+## Contoh awal terang ungu-putih
+
+**16 Desember 2026.** Proyek contoh awal dibuat ulang mengikuti
+referensi visual pilihan pemilik proyek: latar putih terang dengan
+aksen ungu, tema baru "Ungu Terang", navbar putih, hero dua sisi
+berfoto dengan label keahlian, strip layanan ungu, kartu layanan
+berdampingan gambar dashboard, grid portofolio bergambar, bagian
+tentang dengan statistik faktual (jumlah proyek pilihan, template,
+dan layar desain aplikasi), prinsip kerja, banner ajakan bekerja
+sama bergradasi ungu, dan footer kolom terang. Fitur atur ulang ke
+contoh awal kini menerapkan tema contoh tersebut; proyek yang telah
+tersimpan pada perangkat pengguna tetap tidak diubah tanpa tindakan
+atur ulang dari pengguna.
+
+Verifikasi: tes mesin Rust dan build aplikasi dijalankan pada
+perubahan ini; URL foto contoh awal terverifikasi merespons 200.
+Tampilan pada HP sungguhan diverifikasi pada tahap rilis berikutnya
+oleh pemilik proyek.
