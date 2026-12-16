@@ -98,86 +98,67 @@ function bungkus(blok: Blok): BlokEditor {
   return { id: buatId(), blok };
 }
 
-/** Halaman contoh awal: portofolio sederhana, langsung terlihat hidup. */
+/** Halaman contoh awal (proyek default dashboard untuk pengguna
+ * baru dan atur ulang): portofolio profesional setara template
+ * galeri — navbar, hero dua sisi berfoto, keahlian, grid proyek
+ * bergambar, banner kontak, footer kolom. Foto memakai aset
+ * template yang sudah terverifikasi. Proyek tersimpan pengguna
+ * lama tidak ditimpa oleh contoh ini. */
 const BLOK_AWAL: BlokEditor[] = [
   bungkus({
-    jenis: "hero",
-    nama: "Gagah Alfiandi Pulungan",
-    peran: "IT Developer — Xenoo",
-    tombol: "Lihat Proyek",
-    background: { jenis: "gradasi", dari: "#6366F1", ke: "#0284C7" },
-    parallax: { aktif: true, kecepatan: "pelan" },
+    jenis: "navbar",
+    logo: "Xenoo",
+    menu: ["Beranda", "Keahlian", "Proyek", "Kontak"],
   }),
+  bungkus({
+    jenis: "hero",
+    label: "IT Developer",
+    nama: "Halo, saya Gagah Alfiandi Pulungan",
+    peran:
+      "IT Developer yang membangun aplikasi web dan mobile yang cepat, rapi, dan mudah dikembangkan — halaman ini sendiri disusun dari blok RakitWeb dan dirender mesin Rust WebAssembly.",
+    tombol: "Lihat Proyek",
+    gambar: foto("photo-1498050108023-c5249f4df085", 1200),
+    background: { jenis: "warna", warna: "#EEF2FF" },
+  }),
+  bungkus({ jenis: "teks", isi: "Keahlian Utama", gaya: "judul" }),
   bungkus({
     jenis: "teks",
-    isi: "Halo, saya Xenoo. Halaman ini disusun dari blok di panel kiri, dan pratinjaunya dirender langsung oleh mesin Rust yang dikompilasi ke WebAssembly — JSON masuk, HTML keluar.",
+    isi: "Pengalaman lintas lapisan aplikasi, dari antarmuka pengguna hingga API dan basis data.",
   }),
   bungkus({
     jenis: "baris",
     kolom: [
-      {
-        lebar: 60,
-        blok: [
-          {
-            jenis: "teks",
-            isi: "Kolom kiri ini lebarnya 60. Isinya bisa diganti dari panel pengaturan di kanan setelah blok baris ini dipilih.",
-          },
-        ],
-      },
-      {
-        lebar: 40,
-        blok: [
-          {
-            jenis: "teks",
-            isi: "Kolom kanan lebarnya 40. Di tampilan HP keduanya menumpuk ke bawah.",
-          },
-        ],
-      },
+      { lebar: 1, blok: [{ jenis: "proyek", judul: "Pengembangan Web", deskripsi: "React, TypeScript, dan Tailwind CSS untuk antarmuka yang cepat dan responsif di semua layar." }] },
+      { lebar: 1, blok: [{ jenis: "proyek", judul: "Aplikasi Mobile", deskripsi: "React Native dan Kotlin untuk aplikasi Android dan iOS dari satu basis kode." }] },
+      { lebar: 1, blok: [{ jenis: "proyek", judul: "API & Basis Data", deskripsi: "Perancangan API yang aman dan terdokumentasi, dengan basis data yang tertata rapi." }] },
     ],
   }),
+  bungkus({ jenis: "teks", isi: "Proyek Pilihan", gaya: "judul" }),
   bungkus({
     jenis: "baris",
     kolom: [
-      {
-        lebar: 1,
-        blok: [
-          {
-            jenis: "proyek",
-            judul: "Catat Pengeluaran",
-            deskripsi: "App pencatat pengeluaran harian, desain 7 layar.",
-          },
-        ],
-      },
-      {
-        lebar: 1,
-        blok: [
-          {
-            jenis: "proyek",
-            judul: "Pengingat Obat & Vitamin",
-            deskripsi: "Pengingat minum obat dengan alarm berdering.",
-          },
-        ],
-      },
-      {
-        lebar: 1,
-        blok: [
-          {
-            jenis: "proyek",
-            judul: "RakitWeb",
-            deskripsi: "Website builder drag-and-drop ditenagai WebAssembly.",
-          },
-        ],
-      },
+      { lebar: 1, blok: [{ jenis: "proyek", judul: "RakitWeb", deskripsi: "Website builder drag-and-drop di browser, ditenagai WebAssembly — proyek yang sedang Anda gunakan ini.", gambar: foto("photo-1551288049-bebda4e38f71"), tautan: "https://rakitweb.pages.dev" }] },
+      { lebar: 1, blok: [{ jenis: "proyek", judul: "Catat Pengeluaran", deskripsi: "Aplikasi pencatat pengeluaran harian dengan desain tujuh layar yang sederhana dan jelas.", gambar: foto("photo-1551650975-87deedd944c3"), tautan: "#" }] },
+      { lebar: 1, blok: [{ jenis: "proyek", judul: "Pengingat Obat & Vitamin", deskripsi: "Pengingat jadwal minum obat dengan alarm berdering agar tidak terlewat.", gambar: foto("photo-1522542550221-31fd19575a2d"), tautan: "#" }] },
     ],
   }),
   bungkus({
-    jenis: "tombol",
-    teks: "Hubungi Saya",
+    jenis: "banner",
+    gambar: foto("photo-1517180102446-f3ece451e9d8", 1200),
+    judul: "Punya proyek yang ingin dibangun?",
+    teks: "Ceritakan kebutuhan Anda, saya bantu wujudkan menjadi produk yang siap digunakan.",
+    tombol: "Hubungi Saya",
     tautan: "mailto:gagahalfiandi3@gmail.com",
   }),
   bungkus({
-    jenis: "footer",
-    teks: "© 2026 Gagah Alfiandi Pulungan — dibuat dengan RakitWeb",
+    jenis: "footer-kolom",
+    kolom: [
+      { judul: "Tentang", isi: ["Gagah Alfiandi Pulungan (Xenoo) — IT Developer berbasis di Indonesia."] },
+      { judul: "Navigasi", isi: ["Beranda", "Keahlian", "Proyek", "Kontak"] },
+      { judul: "Kontak", isi: ["gagahalfiandi3@gmail.com", "GitHub", "LinkedIn"] },
+    ],
+    teksBawah: "© 2026 Gagah Alfiandi Pulungan — dibuat dengan RakitWeb",
+    background: { jenis: "warna", warna: "#1E1B4B" },
   }),
 ];
 
@@ -2824,7 +2805,7 @@ function MiniPratinjau({
     [mesinSiap, dokumen],
   );
   return (
-    <div className="pointer-events-none h-40 overflow-hidden bg-white">
+    <div className="pointer-events-none relative h-44 overflow-hidden bg-white">
       {html ? (
         <div
           className="w-[200%] origin-top-left scale-50 [container-type:inline-size]"
@@ -2835,6 +2816,9 @@ function MiniPratinjau({
       ) : (
         <p className="p-4 text-sm text-slate-400">Memuat pratinjau…</p>
       )}
+      {/* Pudar halus di dasar pratinjau agar potongan halaman
+          terlihat disengaja, bukan terpotong kasar. */}
+      <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white to-transparent" />
     </div>
   );
 }
@@ -2926,25 +2910,34 @@ function Dashboard({
           {terurut.map((proyek) => (
             <article
               key={proyek.id}
-              className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"
+              className="group overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition duration-200 hover:-translate-y-0.5 hover:shadow-md hover:ring-indigo-200"
             >
-              <MiniPratinjau
-                mesinSiap={mesinSiap}
-                dokumen={{
-                  judul: proyek.nama,
-                  tema: temaDariId(proyek.temaId).tema,
-                  blok: proyek.blok,
-                }}
-              />
+              <button
+                onClick={() => onBuka(proyek)}
+                title={`Buka proyek ${proyek.nama} di editor`}
+                className="block w-full cursor-pointer text-left"
+              >
+                <MiniPratinjau
+                  mesinSiap={mesinSiap}
+                  dokumen={{
+                    judul: proyek.nama,
+                    tema: temaDariId(proyek.temaId).tema,
+                    blok: proyek.blok,
+                  }}
+                />
+              </button>
               <div className="border-t border-slate-100 p-4">
                 <div className="flex items-start justify-between gap-2">
-                  <h2 className="font-bold text-slate-800">
+                  <h2 className="min-w-0 truncate font-bold text-slate-800">
                     {proyek.nama}
                   </h2>
+                  <span className="shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-[#6366F1]">
+                    {temaDariId(proyek.temaId).nama}
+                  </span>
                 </div>
                 <p className="mt-1 text-xs text-slate-400">
-                  Terakhir diubah {formatDiubah(proyek.diubah)} · Tema{" "}
-                  {temaDariId(proyek.temaId).nama}
+                  Terakhir diubah {formatDiubah(proyek.diubah)} ·{" "}
+                  {proyek.blok.length} blok
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button

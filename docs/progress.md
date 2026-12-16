@@ -1024,3 +1024,23 @@ baru yang memastikan nilai tinggi tetap lama tidak kembali pada
 render dan ekspor; `wasm-pack build` dan `npm run build`
 berhasil. Tampilan pada HP sungguhan diverifikasi pada tahap
 rilis berikutnya oleh pemilik proyek.
+
+## Proyek contoh awal dan kartu dashboard
+
+**16 Desember 2026.** Proyek contoh awal yang tampil pada
+dashboard pengguna baru (dan yang dipakai fitur atur ulang ke
+contoh awal) ditingkatkan setara template galeri: navbar, hero
+dua sisi berfoto, bagian keahlian, grid proyek bergambar, banner
+kontak, dan footer kolom, memakai foto aset template yang telah
+terverifikasi. Proyek yang telah tersimpan pada perangkat
+pengguna tidak diubah oleh pembaruan contoh ini.
+
+Kartu proyek pada dashboard memperoleh pratinjau yang lebih
+tinggi dengan pudar halus pada dasarnya, efek terangkat saat
+kursor diarahkan, pratinjau yang dapat diklik untuk membuka
+editor, lencana nama tema, dan keterangan jumlah blok.
+
+Verifikasi: tes mesin Rust 21/21 lulus; `wasm-pack build` dan
+`npm run build` berhasil; kelima URL foto contoh awal
+terverifikasi merespons 200. Tampilan pada HP sungguhan
+diverifikasi pada tahap rilis berikutnya oleh pemilik proyek.
