@@ -85,7 +85,7 @@ type UkuranPratinjau = "hp" | "tablet" | "desktop";
 const LEBAR_PRATINJAU: Record<UkuranPratinjau, string> = {
   hp: "390px",
   tablet: "768px",
-  desktop: "100%",
+  desktop: "1200px",
 };
 
 let idBerikutnya = 100;
@@ -321,6 +321,12 @@ function blokBaru(jenis: Blok["jenis"]): Blok {
         tombol: "Lihat Promo",
         tautan: "#",
       };
+    case "hitung-mundur":
+      return {
+        jenis: "hitung-mundur",
+        judul: "Menghitung Hari",
+        target: "2027-02-13T09:00:00+07:00",
+      };
     case "footer":
       return { jenis: "footer", teks: "© 2026 Nama Kamu" };
     case "footer-kolom":
@@ -420,6 +426,30 @@ const DAFTAR_TEMA: PilihanTema[] = [
     },
   },
   {
+    id: "emas",
+    nama: "Putih Emas",
+    tema: {
+      warnaUtama: "#B8860B",
+      warnaLatar: "#FFFCF5",
+      warnaTeks: "#3E3428",
+      warnaAksen: "#E5C877",
+      font: "Plus Jakarta Sans",
+      fontJudul: "Georgia",
+    },
+  },
+  {
+    id: "pink",
+    nama: "Pastel Pink",
+    tema: {
+      warnaUtama: "#D96C85",
+      warnaLatar: "#FFF7F9",
+      warnaTeks: "#4A2B33",
+      warnaAksen: "#F4B8C6",
+      font: "Plus Jakarta Sans",
+      fontJudul: "Georgia",
+    },
+  },
+  {
     id: "gelap",
     nama: "Gelap Elegan",
     tema: {
@@ -453,6 +483,246 @@ interface Template {
 /** URL foto Unsplash terverifikasi untuk aset template. */
 function foto(id: string, lebar = 800): string {
   return `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${lebar}&q=80`;
+}
+
+/** Konfigurasi satu template undangan pernikahan. */
+interface KonfigUndangan {
+  namaWanita: string;
+  namaPria: string;
+  inisial: string;
+  tanggalTeks: string;
+  targetIso: string;
+  kota: string;
+  fotoHero: string;
+  fotoWanita: string;
+  fotoPria: string;
+  galeri: string[];
+  warnaBand: string;
+  warnaFooter: string;
+  orangTuaWanita: string;
+  orangTuaPria: string;
+  tempatAkad: string;
+  tempatResepsi: string;
+}
+
+/**
+ * Susunan blok undangan pernikahan lengkap: navbar, hero foto,
+ * hitung mundur, mempelai, waktu & tempat, galeri, RSVP, amplop
+ * digital, banner penutup, footer. Bagian berselang-seling memakai
+ * band warna tema agar menyatu; judul, teks, dan baris dalam satu
+ * bagian memakai background yang sama.
+ */
+function blokUndangan(cfg: KonfigUndangan): Blok[] {
+  const band: Background = { jenis: "warna", warna: cfg.warnaBand };
+  const panggilanWanita = cfg.namaWanita.split(" ")[0];
+  const panggilanPria = cfg.namaPria.split(" ")[0];
+  const pasangan = `${panggilanWanita} & ${panggilanPria}`;
+  const tautanPeta = (tempat: string) =>
+    `https://maps.google.com/?q=${encodeURIComponent(tempat)}`;
+  const keteranganGaleri = [
+    "Potret pasangan",
+    "Kebersamaan kami",
+    "Momen bahagia",
+    "Detail hari istimewa",
+    "Senyum untuk selamanya",
+    "Menuju hari bahagia",
+  ];
+  const barisGaleri = (mulai: number): Blok => ({
+    jenis: "baris",
+    kolom: cfg.galeri.slice(mulai, mulai + 3).map((id, i) => ({
+      lebar: 1,
+      blok: [
+        {
+          jenis: "gambar" as const,
+          sumber: foto(id),
+          keterangan: keteranganGaleri[mulai + i],
+        },
+      ],
+    })),
+  });
+  return [
+    {
+      jenis: "navbar",
+      logo: cfg.inisial,
+      menu: ["Mempelai", "Acara", "Galeri", "RSVP"],
+      background: { jenis: "warna", warna: "#FFFFFF" },
+    },
+    {
+      jenis: "hero",
+      label: "Undangan Pernikahan",
+      nama: pasangan,
+      peran: `${cfg.tanggalTeks} · ${cfg.kota}. Dengan penuh sukacita, kami mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada hari bahagia kami.`,
+      tombol: "Buka Undangan",
+      background: {
+        jenis: "gambar",
+        sumber: foto(cfg.fotoHero, 1600),
+        lapisan: "gelap",
+      },
+    },
+    {
+      jenis: "hitung-mundur",
+      judul: "Menghitung Hari",
+      target: cfg.targetIso,
+      background: band,
+    },
+    { jenis: "teks", isi: "Mempelai", gaya: "judul" },
+    {
+      jenis: "teks",
+      isi: "Salam sejahtera bagi kita semua. Dengan penuh rasa syukur, kami mengundang Bapak/Ibu/Saudara/i untuk menyaksikan pernikahan putra-putri kami:",
+    },
+    {
+      jenis: "baris",
+      kolom: [
+        {
+          lebar: 1,
+          blok: [
+            {
+              jenis: "proyek",
+              judul: cfg.namaWanita,
+              deskripsi: `Putri dari ${cfg.orangTuaWanita}`,
+              gambar: foto(cfg.fotoWanita),
+            },
+          ],
+        },
+        {
+          lebar: 1,
+          blok: [
+            {
+              jenis: "proyek",
+              judul: cfg.namaPria,
+              deskripsi: `Putra dari ${cfg.orangTuaPria}`,
+              gambar: foto(cfg.fotoPria),
+            },
+          ],
+        },
+      ],
+    },
+    { jenis: "teks", isi: "Waktu & Tempat", gaya: "judul", background: band },
+    {
+      jenis: "baris",
+      background: band,
+      kolom: [
+        {
+          lebar: 1,
+          blok: [
+            {
+              jenis: "proyek",
+              judul: "Akad Nikah",
+              deskripsi: `${cfg.tanggalTeks}, pukul 09.00–10.00 WIB, di ${cfg.tempatAkad}.`,
+            },
+            {
+              jenis: "tombol",
+              teks: "Lihat Peta",
+              tautan: tautanPeta(cfg.tempatAkad),
+            },
+          ],
+        },
+        {
+          lebar: 1,
+          blok: [
+            {
+              jenis: "proyek",
+              judul: "Resepsi",
+              deskripsi: `${cfg.tanggalTeks}, pukul 11.00–13.00 WIB, di ${cfg.tempatResepsi}.`,
+            },
+            {
+              jenis: "tombol",
+              teks: "Lihat Peta",
+              tautan: tautanPeta(cfg.tempatResepsi),
+            },
+          ],
+        },
+      ],
+    },
+    { jenis: "teks", isi: "Galeri", gaya: "judul" },
+    barisGaleri(0),
+    barisGaleri(3),
+    { jenis: "teks", isi: "RSVP & Ucapan", gaya: "judul", background: band },
+    {
+      jenis: "teks",
+      isi: "Mohon konfirmasi kehadiran Bapak/Ibu/Saudara/i agar kami dapat menyiapkan tempat dengan baik. Doa dan ucapan terbaik juga sangat berarti bagi kami.",
+      background: band,
+    },
+    {
+      jenis: "baris",
+      background: band,
+      kolom: [
+        {
+          lebar: 1,
+          blok: [
+            {
+              jenis: "proyek",
+              judul: "Konfirmasi Kehadiran",
+              deskripsi:
+                "Mohon konfirmasi paling lambat 7 hari sebelum acara, beserta jumlah tamu yang akan hadir.",
+            },
+          ],
+        },
+        {
+          lebar: 1,
+          blok: [
+            {
+              jenis: "proyek",
+              judul: "Kirim Ucapan",
+              deskripsi:
+                "Sampaikan doa dan ucapan terbaik untuk kedua mempelai melalui WhatsApp (nomor contoh, silakan ganti).",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      jenis: "tombol",
+      teks: "Konfirmasi via WhatsApp",
+      tautan: `https://wa.me/6281200000000?text=${encodeURIComponent(
+        `Halo ${pasangan}, saya ingin mengonfirmasi kehadiran di acara pernikahan pada ${cfg.tanggalTeks} di ${cfg.kota}.`,
+      )}`,
+      background: band,
+    },
+    { jenis: "teks", isi: "Amplop Digital", gaya: "judul" },
+    {
+      jenis: "teks",
+      isi: "Kehadiran dan doa restu Bapak/Ibu/Saudara/i adalah hadiah terindah bagi kami. Apabila berkenan memberikan tanda kasih, tersedia amplop digital berikut — tanpa paksaan sama sekali.",
+    },
+    {
+      jenis: "baris",
+      kolom: [
+        {
+          lebar: 1,
+          blok: [
+            {
+              jenis: "proyek",
+              judul: "BCA",
+              deskripsi: `1234567890 a.n. ${cfg.namaWanita} (nomor contoh)`,
+            },
+          ],
+        },
+        {
+          lebar: 1,
+          blok: [
+            {
+              jenis: "proyek",
+              judul: "DANA",
+              deskripsi: `0812-0000-0000 a.n. ${cfg.namaPria} (nomor contoh)`,
+            },
+          ],
+        },
+      ],
+    },
+    {
+      jenis: "banner",
+      gambar: foto(cfg.galeri[5], 1600),
+      judul: "Terima Kasih",
+      teks: `Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu. Kami yang berbahagia, ${pasangan}.`,
+      tombol: "Kembali ke Atas",
+      tautan: "#",
+    },
+    {
+      jenis: "footer",
+      teks: `© 2027 ${pasangan} — dibuat dengan RakitWeb`,
+      background: { jenis: "warna", warna: cfg.warnaFooter },
+    },
+  ];
 }
 
 const DAFTAR_TEMPLATE: Template[] = [
@@ -944,6 +1214,102 @@ const DAFTAR_TEMPLATE: Template[] = [
       },
     ],
   },
+  {
+    id: "undangan-putih-emas",
+    nama: "Undangan Pernikahan — Putih Emas",
+    deskripsi:
+      "Undangan elegan putih-emas: hero foto, hitung mundur, mempelai, acara, galeri, RSVP WhatsApp, amplop digital.",
+    temaId: "emas",
+    blok: blokUndangan({
+      namaWanita: "Alya Prameswari",
+      namaPria: "Rizky Ramadhan",
+      inisial: "A & R",
+      tanggalTeks: "Sabtu, 13 Februari 2027",
+      targetIso: "2027-02-13T09:00:00+07:00",
+      kota: "Jakarta",
+      fotoHero: "photo-1519741497674-611481863552",
+      fotoWanita: "photo-1520854221256-17451cc331bf",
+      fotoPria: "photo-1591604466107-ec97de577aff",
+      galeri: [
+        "photo-1465495976277-4387d4b0b4c6",
+        "photo-1522673607200-164d1b6ce486",
+        "photo-1469371670807-013ccf25f16a",
+        "photo-1519225421980-715cb0215aed",
+        "photo-1529634806980-85c3dd6d34ac",
+        "photo-1606800052052-a08af7148866",
+      ],
+      warnaBand: "#FBF3DF",
+      warnaFooter: "#3E3428",
+      orangTuaWanita: "Bapak Bambang Sutrisno dan Ibu Dewi Lestari",
+      orangTuaPria: "Bapak Ahmad Ramadhan dan Ibu Siti Maryam",
+      tempatAkad: "Aula Masjid Agung, Jakarta",
+      tempatResepsi: "Gedung Serbaguna Melati, Jakarta",
+    }),
+  },
+  {
+    id: "undangan-sage",
+    nama: "Undangan Pernikahan — Hijau Sage",
+    deskripsi:
+      "Undangan segar hijau sage: hero foto, hitung mundur, mempelai, acara, galeri, RSVP WhatsApp, amplop digital.",
+    temaId: "sage",
+    blok: blokUndangan({
+      namaWanita: "Nadia Safitri",
+      namaPria: "Fajar Nugroho",
+      inisial: "N & F",
+      tanggalTeks: "Sabtu, 20 Maret 2027",
+      targetIso: "2027-03-20T09:00:00+07:00",
+      kota: "Bandung",
+      fotoHero: "photo-1583939003579-730e3918a45a",
+      fotoWanita: "photo-1537633552985-df8429e8048b",
+      fotoPria: "photo-1532712938310-34cb3982ef74",
+      galeri: [
+        "photo-1523438885200-e635ba2c371e",
+        "photo-1494774157365-9e04c6720e47",
+        "photo-1511795409834-ef04bbd61622",
+        "photo-1465495976277-4387d4b0b4c6",
+        "photo-1529634806980-85c3dd6d34ac",
+        "photo-1469371670807-013ccf25f16a",
+      ],
+      warnaBand: "#EDF3E8",
+      warnaFooter: "#234434",
+      orangTuaWanita: "Bapak Joko Prasetyo dan Ibu Ratna Wulandari",
+      orangTuaPria: "Bapak Bambang Nugroho dan Ibu Sri Hartini",
+      tempatAkad: "Aula Masjid Raya, Bandung",
+      tempatResepsi: "Gedung Serbaguna Anggrek, Bandung",
+    }),
+  },
+  {
+    id: "undangan-pastel-pink",
+    nama: "Undangan Pernikahan — Pastel Pink",
+    deskripsi:
+      "Undangan lembut pastel pink: hero foto, hitung mundur, mempelai, acara, galeri, RSVP WhatsApp, amplop digital.",
+    temaId: "pink",
+    blok: blokUndangan({
+      namaWanita: "Sinta Maharani",
+      namaPria: "Bima Aditya",
+      inisial: "S & B",
+      tanggalTeks: "Sabtu, 17 April 2027",
+      targetIso: "2027-04-17T09:00:00+07:00",
+      kota: "Yogyakarta",
+      fotoHero: "photo-1511285560929-80b456fea0bc",
+      fotoWanita: "photo-1522673607200-164d1b6ce486",
+      fotoPria: "photo-1606800052052-a08af7148866",
+      galeri: [
+        "photo-1519225421980-715cb0215aed",
+        "photo-1532712938310-34cb3982ef74",
+        "photo-1520854221256-17451cc331bf",
+        "photo-1511795409834-ef04bbd61622",
+        "photo-1494774157365-9e04c6720e47",
+        "photo-1523438885200-e635ba2c371e",
+      ],
+      warnaBand: "#FDEEF2",
+      warnaFooter: "#7A3B4D",
+      orangTuaWanita: "Bapak Agus Santoso dan Ibu Fitri Rahmawati",
+      orangTuaPria: "Bapak Dedi Aditya dan Ibu Maya Kusuma",
+      tempatAkad: "Aula Masjid Gedhe, Yogyakarta",
+      tempatResepsi: "Gedung Serbaguna Kenanga, Yogyakarta",
+    }),
+  },
 ];
 
 
@@ -972,6 +1338,7 @@ const DAFTAR_BLOK: {
   { jenis: "proyek", label: "Kartu", ikon: "▤", deskripsi: "Kartu judul, isi, dan foto" },
   { jenis: "produk", label: "Kartu Produk", ikon: "🛒", deskripsi: "Foto, nama, dan harga jualan" },
   { jenis: "banner", label: "Banner Promo", ikon: "▥", deskripsi: "Gambar besar + ajakan" },
+  { jenis: "hitung-mundur", label: "Hitung Mundur", ikon: "⏳", deskripsi: "Hitungan hari menuju tanggal acara" },
   { jenis: "footer", label: "Footer", ikon: "▬", deskripsi: "Teks kecil di paling bawah" },
   { jenis: "footer-kolom", label: "Footer Kolom", ikon: "▦", deskripsi: "Info bawah dalam kolom" },
 ];
@@ -1001,6 +1368,8 @@ function labelBlokDasar(blok: Blok): string {
       return `Produk — ${blok.nama}`;
     case "banner":
       return `Banner — ${blok.judul}`;
+    case "hitung-mundur":
+      return `Hitung Mundur — ${blok.judul ?? blok.target}`;
     case "footer":
       return "Footer";
     case "footer-kolom":
@@ -1121,6 +1490,8 @@ function blokCadanganValid(data: unknown): data is Blok {
       return typeof b.judul === "string" && teksAtauKosong(b.gambar) &&
         teksAtauKosong(b.teks) && teksAtauKosong(b.tombol) &&
         teksAtauKosong(b.tautan);
+    case "hitung-mundur":
+      return typeof b.target === "string" && teksAtauKosong(b.judul);
     case "footer":
       return typeof b.teks === "string";
     case "footer-kolom":
@@ -1369,6 +1740,40 @@ export default function App() {
     return () => {
       aktif = false;
     };
+  }, []);
+
+  // Hitung mundur hidup di semua pratinjau (kanvas, galeri,
+  // pratinjau penuh): mesin menandai blok dengan data-rw-countdown
+  // berisi tanggal target ISO dan span data-rw-cd per satuan;
+  // di sini angkanya diperbarui tiap detik.
+  useEffect(() => {
+    function perbarui() {
+      const sekarang = Date.now();
+      document
+        .querySelectorAll<HTMLElement>("[data-rw-countdown]")
+        .forEach((elemen) => {
+          const target = Date.parse(
+            elemen.getAttribute("data-rw-countdown") ?? "",
+          );
+          if (Number.isNaN(target)) return;
+          const selisih = Math.max(0, target - sekarang);
+          const nilai: Record<string, number> = {
+            hari: Math.floor(selisih / 86_400_000),
+            jam: Math.floor(selisih / 3_600_000) % 24,
+            menit: Math.floor(selisih / 60_000) % 60,
+            detik: Math.floor(selisih / 1_000) % 60,
+          };
+          for (const [satuan, angka] of Object.entries(nilai)) {
+            const span = elemen.querySelector(
+              `[data-rw-cd="${satuan}"]`,
+            );
+            if (span) span.textContent = String(angka).padStart(2, "0");
+          }
+        });
+    }
+    perbarui();
+    const interval = window.setInterval(perbarui, 1000);
+    return () => window.clearInterval(interval);
   }, []);
 
   // Pulihkan editor proyek dari alamat #/proyek/<id> setelah
@@ -3098,7 +3503,7 @@ function Dashboard({
 }) {
   const terurut = [...proyekSemua].sort((a, b) => b.diubah - a.diubah);
   return (
-    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+    <main className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6 sm:py-8">
       <h1 className="text-2xl font-extrabold text-slate-800">
         Website Kamu
       </h1>
@@ -3331,7 +3736,7 @@ function GaleriTemplate({
     );
   }
   return (
-    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+    <main className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6 sm:py-8">
       <h1 className="text-2xl font-extrabold text-slate-800">
         Galeri Template
       </h1>
@@ -4137,6 +4542,29 @@ function PanelPengaturan({
               className={KELAS_ISIAN}
               value={blok.tautan ?? ""}
               onChange={(e) => onUbah({ ...blok, tautan: e.target.value })}
+            />
+          </KolomIsian>
+        </>
+      )}
+
+      {blok.jenis === "hitung-mundur" && (
+        <>
+          <KolomIsian label="Judul">
+            <input
+              className={KELAS_ISIAN}
+              value={blok.judul ?? ""}
+              onChange={(e) => onUbah({ ...blok, judul: e.target.value })}
+            />
+          </KolomIsian>
+          <KolomIsian label="Tanggal & jam acara">
+            <input
+              type="datetime-local"
+              className={KELAS_ISIAN}
+              value={blok.target.slice(0, 16)}
+              onChange={(e) => {
+                const nilai = e.target.value;
+                if (nilai) onUbah({ ...blok, target: `${nilai}:00+07:00` });
+              }}
             />
           </KolomIsian>
         </>

@@ -18,10 +18,12 @@ terunduh ke perangkat pengguna.
 
 ## Status
 
-**Status: Tahap 6 selesai.** Dashboard multi-proyek, galeri template
-profesional (Portofolio Developer, Landing Page Produk, Profil
-Bisnis, Blog Pribadi, dan Toko Organik), editor drag-and-drop tiga panel, blok
-halaman kompleks, tema siap pakai (termasuk Organik Hijau), mode
+**Status: Tahap 6 selesai.** Dashboard multi-proyek, galeri sembilan
+template profesional (Portofolio Developer, Landing Page Produk,
+Profil Bisnis, Blog Pribadi, Toko Organik, Toko Tanaman, dan tiga
+template Undangan Pernikahan), editor drag-and-drop tiga panel, blok
+halaman kompleks termasuk Hitung Mundur, tema siap pakai (termasuk
+Organik Hijau, Hijau Sage, Putih Emas, dan Pastel Pink), mode
 Pratinjau layar penuh, autosave di browser, ekspor HTML satu file,
 dan efek parallax telah berfungsi; pratinjau dan ekspor dirender
 mesin Rust/Wasm yang sama. Demo: https://rakitweb.pages.dev.

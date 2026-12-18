@@ -173,6 +173,18 @@ export interface BlokBaris extends BlokDasar {
   kolom: Kolom[];
 }
 
+/**
+ * Hitung mundur menuju tanggal acara (mis. hari pernikahan):
+ * judul kecil + empat kotak Hari/Jam/Menit/Detik yang berjalan
+ * hidup di pratinjau dan file ekspor.
+ */
+export interface BlokHitungMundur extends BlokDasar {
+  jenis: "hitung-mundur";
+  judul?: string;
+  /** Tanggal & jam acara format ISO, mis. "2027-02-13T09:00:00+07:00". */
+  target: string;
+}
+
 /** Semua jenis blok yang dikenal RakitWeb. */
 export type Blok =
   | BlokHero
@@ -187,7 +199,8 @@ export type Blok =
   | BlokKontak
   | BlokFooter
   | BlokFooterKolom
-  | BlokBaris;
+  | BlokBaris
+  | BlokHitungMundur;
 
 /** Jenis blok sebagai string, untuk panel blok di editor. */
 export type JenisBlok = Blok["jenis"];

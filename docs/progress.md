@@ -1109,3 +1109,41 @@ Verifikasi: tes mesin Rust 23/23 lulus termasuk tes Hero wadah dan
 efek kaca, `wasm-pack build` dan `npm run build` berhasil.
 Tampilan pada HP sungguhan diverifikasi pada tahap rilis
 berikutnya oleh pemilik proyek.
+
+## Template Undangan Pernikahan dan penyesuaian ukuran laptop 14 inci
+
+**18 Desember 2026.** Tiga template undangan pernikahan ditambahkan
+ke galeri, masing-masing dengan tema berbeda: "Undangan
+Pernikahan — Putih Emas" (tema baru Putih Emas), "Undangan
+Pernikahan — Hijau Sage" (tema Hijau Sage), dan "Undangan
+Pernikahan — Pastel Pink" (tema baru Pastel Pink). Setiap template
+memuat navbar, hero foto pasangan dengan nama mempelai, tanggal,
+dan tombol Buka Undangan, hitung mundur menuju hari acara, profil
+kedua mempelai, jadwal akad dan resepsi dengan tombol peta, galeri
+foto, bagian RSVP dan ucapan dengan tombol konfirmasi WhatsApp,
+amplop digital, serta penutup. Seluruh nama, tanggal, tempat, dan
+nomor pada template merupakan data contoh yang dapat disunting
+pengguna. Galeri kini memuat sembilan template.
+
+Blok baru "Hitung Mundur" ditambahkan secara konsisten pada
+definisi bersama, editor, dan mesin render: pengguna menetapkan
+judul dan tanggal-jam acara pada panel pengaturan, pratinjau
+editor memperbarui angka setiap detik, dan file ekspor memuat
+skrip yang sama sehingga hitungan berjalan tanpa server. Bagian
+RSVP menggunakan tombol WhatsApp; formulir dengan backend berada
+di luar cakupan produk saat ini.
+
+Ukuran seluruh template disesuaikan untuk layar laptop 14 inci
+(lebar viewport sekitar 1366–1440 piksel): lebar maksimum halaman
+dinaikkan dari 960 menjadi 1200 piksel, ukuran huruf hero dan
+judul bagian, padding section, tinggi banner, batas tinggi gambar
+kartu, serta jarak antarkolom dinaikkan proporsional melalui pola
+`clamp()` berbasis lebar wadah yang sama, sehingga tampilan ponsel
+tetap responsif. Lebar pratinjau Desktop pada editor disamakan
+dengan lebar halaman ekspor (1200 piksel).
+
+Verifikasi: tes mesin Rust 26/26 lulus termasuk tes blok Hitung
+Mundur dan regresi ukuran laptop, `wasm-pack build` dan
+`npm run build` berhasil, foto template terverifikasi merespons
+200. Tampilan pada laptop dan ponsel sungguhan diverifikasi pada
+tahap rilis berikutnya oleh pemilik proyek.

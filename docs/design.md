@@ -60,3 +60,18 @@ Dashboard, Editor, dan Pratinjau.
 - **Ramah pemula.** Istilah antarmuka menggunakan Bahasa Indonesia
   yang mudah dipahami ("Buat Website Baru", "Unduh HTML") dan
   menghindari jargon teknis yang tidak perlu.
+
+## Template undangan dan acuan ukuran laptop 14 inci
+
+**18 Desember 2026.** Galeri memperoleh tiga template Undangan
+Pernikahan bertema terang — Putih Emas, Hijau Sage, dan Pastel
+Pink — dengan judul serif, section berlatar selang-seling menyatu
+tema, dan blok Hitung Mundur berisi empat kotak Hari, Jam, Menit,
+Detik. Acuan ukuran tampilan halaman disesuaikan untuk laptop 14
+inci: lebar maksimum konten 1200 piksel dengan proporsi huruf,
+padding, dan gambar yang mengikuti lebar wadah; pada ponsel
+susunan tetap menumpuk dan menyusut secara responsif.
+
+Verifikasi: tes mesin Rust 26/26 lulus, `wasm-pack build` dan
+`npm run build` berhasil. Tampilan pada perangkat sungguhan
+diverifikasi pada tahap rilis berikutnya oleh pemilik proyek.
